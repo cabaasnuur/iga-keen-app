@@ -45,6 +45,7 @@ const state = {
   locationChannel: null,
   orderMap: null,
   driverMarker: null,
+  customerMarker: null,
   locationPublishAt: 0
 };
 
@@ -821,47 +822,105 @@ function stopOrderMap() {
     state.locationWatchId = null;
   }
   if (state.locationChannel) { db.removeChannel(state.locationChannel); state.locationChannel = null; }
-  if (state.orderMap) { state.orderMap.remove(); state.orderMap = null; state.driverMarker = null; }
+  if (state.orderMap) { state.orderMap.remove(); state.orderMap = null; }
+  state.driverMarker = null;
+  state.customerMarker = null;
 }
 function startOrderMap(order, isDriver) {
   stopOrderMap();
   if (!order?.driver_id || !['confirmed','in_progress'].includes(order.status)) return;
   const host = $('orderLiveMap'), note = $('orderMapNote');
   if (!host || !window.L) { if (note) note.textContent = 'Khariidadda lama soo dejin. Hubi internetka.'; return; }
-  const start = order.pickup_latitude != null && order.pickup_longitude != null ? [order.pickup_latitude, order.pickup_longitude] : [6.0,47.0];
-  const map = L.map(host,{zoomControl:true}).setView(start,14); state.orderMap=map;
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
-  if(order.pickup_latitude!=null&&order.pickup_longitude!=null)L.marker([order.pickup_latitude,order.pickup_longitude]).addTo(map).bindPopup('Goobta qaadista');
-  if(order.destination_latitude!=null&&order.destination_longitude!=null)L.marker([order.destination_latitude,order.destination_longitude]).addTo(map).bindPopup('Goobta la aadayo');
-  const setDriverPoint=(lat,lng,accuracy)=>{
+  const start = order.pickup_latitude != null && order.pickup_longitude != null
+    ? [order.pickup_latitude, order.pickup_longitude] : [6.0,47.0];
+  const map = L.map(host,{zoomControl:true}).setView(start,14);
+  state.orderMap = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19, attribution:'&copy; OpenStreetMap'
+  }).addTo(map);
+  if(order.pickup_latitude!=null&&order.pickup_longitude!=null)
+    L.marker([order.pickup_latitude,order.pickup_longitude]).addTo(map).bindPopup('Goobta qaadista');
+  if(order.destination_latitude!=null&&order.destination_longitude!=null)
+    L.marker([order.destination_latitude,order.destination_longitude]).addTo(map).bindPopup('Goobta la aadayo');
+
+  const setLivePoint=(kind,lat,lng,accuracy)=>{
     if(state.orderMap!==map)return;
     const point=[lat,lng];
-    if(!state.driverMarker){state.driverMarker=L.marker(point).addTo(map).bindPopup('Goobta darawalka');map.setView(point,15);}
-    else state.driverMarker.setLatLng(point);
-    if(note)note.textContent='Goobta darawalka waa la cusboonaysiiyay'+(accuracy?' · saxnaan qiyaastii '+Math.round(accuracy)+'m':'');
+    const key=kind==='driver'?'driverMarker':'customerMarker';
+    const label=kind==='driver'?'Goobta shaqaalaha/darawalka':'Goobta macmiilka';
+    if(!state[key]){
+      state[key]=L.marker(point).addTo(map).bindPopup(label);
+      map.setView(point,15);
+    } else state[key].setLatLng(point);
+    if(note) note.textContent=label+' waa la cusboonaysiiyay'+
+      (accuracy?' · saxnaan qiyaastii '+Math.round(accuracy)+'m':'');
   };
+
+  const loadDriverLocation=async()=>{
+    const {data,error}=await db.from('driver_locations')
+      .select('latitude,longitude,accuracy_m,updated_at')
+      .eq('driver_id',order.driver_id).maybeSingle();
+    if(error){if(note)note.textContent='Goobta shaqaalaha lama heli karo hadda.';return;}
+    if(data)setLivePoint('driver',data.latitude,data.longitude,data.accuracy_m);
+    else if(note)note.textContent='Shaqaaluhu weli ma wadaagin goobtiisa.';
+  };
+  const loadCustomerLocation=async()=>{
+    const {data,error}=await db.from('customer_locations')
+      .select('latitude,longitude,accuracy_m,updated_at')
+      .eq('order_id',order.id).maybeSingle();
+    if(error){if(note)note.textContent='Goobta macmiilka lama heli karo hadda.';return;}
+    if(data)setLivePoint('customer',data.latitude,data.longitude,data.accuracy_m);
+    else if(note)note.textContent='Macmiilku weli ma wadaagin goobtiisa. Ha oggolaado GPS-ka.';
+  };
+
   if(isDriver){
+    loadCustomerLocation();
     if(!navigator.geolocation){if(note)note.textContent='Telefoonkaagu ma taageerayo GPS.';return;}
-    if(note)note.textContent='La wadaagista goobta way shaqaynaysaa inta boggan furan yahay.';
+    if(note)note.textContent='GPS-kaaga iyo goobta macmiilka waa la wadaagayaa inta boggan furan yahay.';
     state.locationWatchId=navigator.geolocation.watchPosition(async pos=>{
-      setDriverPoint(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
-      const now=Date.now();if(now-state.locationPublishAt<8000)return;state.locationPublishAt=now;
-      const {error}=await db.rpc('igakeen_update_driver_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy||null});
-      if(error)console.warn('Location update failed:',error.message);
-    },err=>{if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si macmiilku kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+      setLivePoint('driver',pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+      const now=Date.now();
+      if(now-state.locationPublishAt<8000)return;
+      state.locationPublishAt=now;
+      const {error}=await db.rpc('igakeen_update_driver_location',{
+        p_latitude:pos.coords.latitude,
+        p_longitude:pos.coords.longitude,
+        p_accuracy_m:pos.coords.accuracy||null
+      });
+      if(error)console.warn('Driver location update failed:',error.message);
+    },err=>{
+      if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si macmiilku kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    state.locationChannel=db.channel('order-locations-'+order.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:'customer_locations',filter:'order_id=eq.'+order.id},loadCustomerLocation)
+      .subscribe();
   } else {
-    const loadLocation=async()=>{
-      const {data,error}=await db.from('driver_locations').select('latitude,longitude,accuracy_m,updated_at').eq('driver_id',order.driver_id).maybeSingle();
-      if(error){if(note)note.textContent='Goobta darawalka lama heli karo hadda.';return;}
-      if(data)setDriverPoint(data.latitude,data.longitude,data.accuracy_m);
-      else if(note)note.textContent='Darawalku weli ma wadaagin goobtiisa.';
-    };
-    loadLocation();
-    state.locationChannel=db.channel('driver-location-'+order.id).on('postgres_changes',{event:'*',schema:'public',table:'driver_locations',filter:'driver_id=eq.'+order.driver_id},loadLocation).subscribe();
+    loadDriverLocation();
+    if(!navigator.geolocation){if(note)note.textContent='Telefoonkaagu ma taageerayo GPS.';return;}
+    if(note)note.textContent='Oggolow GPS-ka si shaqaaluhu kuu arko meesha aad joogto.';
+    state.locationWatchId=navigator.geolocation.watchPosition(async pos=>{
+      setLivePoint('customer',pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+      const now=Date.now();
+      if(now-state.locationPublishAt<8000)return;
+      state.locationPublishAt=now;
+      const {error}=await db.from('customer_locations').upsert({
+        order_id:order.id,
+        customer_id:state.user.id,
+        latitude:pos.coords.latitude,
+        longitude:pos.coords.longitude,
+        accuracy_m:pos.coords.accuracy||null,
+        updated_at:new Date().toISOString()
+      },{onConflict:'order_id'});
+      if(error)console.warn('Customer location update failed:',error.message);
+    },err=>{
+      if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si shaqaaluhu kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    state.locationChannel=db.channel('order-driver-location-'+order.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:'driver_locations',filter:'driver_id=eq.'+order.driver_id},loadDriverLocation)
+      .subscribe();
   }
   setTimeout(()=>{if(state.orderMap===map)map.invalidateSize();},180);
 }
-
 async function renderOrderDetail(id) {
   if (!id) {
     toast('Dalabka lama helin.', 'error');
@@ -900,13 +959,6 @@ async function renderOrderDetail(id) {
       ${canAccept && feeStatus === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
     </div>
     ${o.driver_id ? `<div class="card"><p class="card-title">Darawalka</p><p class="card-sub">✅ La xiriir: ${esc(o.driver_id.slice(0, 8))}…</p></div>` : `<div class="card"><p class="card-sub">${t('order.noDriver')}</p></div>`}
-    ${o.driver_id && ['confirmed','in_progress'].includes(o.status) ? `
-      <div class="card live-map-card" style="margin-top:14px">
-        <p class="card-title">📍 GPS-ka Darawalka</p>
-        <p class="card-sub" id="orderMapNote">GPS-ka ayaa la diyaarinayaa...</p>
-        <div id="orderLiveMap" class="live-map" style="height:280px;width:100%;margin-top:12px;border-radius:14px;overflow:hidden"></div>
-      </div>
-    ` : ''}
     ${canChat ? `<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="App.openChat('${o.id}')">💬 ${t('order.chat')}</button>` : ''}
   `;
   if (o.driver_id && ['confirmed','in_progress'].includes(o.status)) startOrderMap(o, !!isDriver);
