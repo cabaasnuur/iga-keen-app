@@ -325,9 +325,8 @@ function applyTheme() {
 }
 function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
-  applyTheme();
 
-  // Update the switch and label synchronously; do not wait for profile data to reload.
+  // Move the switch first, before changing the page-wide theme and triggering repaint.
   const themeSwitch = $('themeSwitch');
   const themeLabel = $('themeStatus');
   if (themeSwitch) {
@@ -335,6 +334,8 @@ function toggleTheme() {
     themeSwitch.setAttribute('aria-pressed', String(state.theme === 'dark'));
   }
   if (themeLabel) themeLabel.textContent = state.theme === 'dark' ? t('account.dark') : t('account.light');
+
+  applyTheme();
 
   if (state.user) {
     db.from('profiles').update({ theme: state.theme }).eq('id', state.user.id)
