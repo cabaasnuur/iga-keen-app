@@ -1340,7 +1340,7 @@ async function toggleFollow(userId){
  if(!userId||userId===state.user.id)return;
  const {data:ex,error}=await db.from('community_follows').select('id').eq('follower_id',state.user.id).eq('following_id',userId).maybeSingle();if(error)return toast(friendlyError(error),'error');
  const result=ex?await db.from('community_follows').delete().eq('id',ex.id):await db.from('community_follows').insert({follower_id:state.user.id,following_id:userId});
- if(result.error)return toast(friendlyError(result.error),'error');await renderCommunity();
+ if(result.error)return toast(friendlyError(result.error),'error');if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
 }
 function openNewPost() {
   openModal(`
