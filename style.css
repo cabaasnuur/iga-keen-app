@@ -271,14 +271,22 @@ img { max-width: 100%; display: block; }
   -webkit-tap-highlight-color: transparent;
 }
 .nav-item .nav-ico {
-  width: 34px;
-  height: 27px;
+  width: 42px;
+  height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  font-size: 19px;
-  line-height: 1;
-  transition: transform .2s ease, background .2s ease;
+  border-radius: 12px;
+  color: currentColor;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.nav-item .nav-ico svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .nav-item.active {
   color: var(--text);
@@ -297,7 +305,7 @@ img { max-width: 100%; display: block; }
 @media (max-width: 360px) {
   .bottom-nav { padding-left: 5px; padding-right: 5px; gap: 2px; }
   .nav-item { font-size: 9px; }
-  .nav-item .nav-ico { width: 30px; font-size: 18px; }
+  .nav-item .nav-ico { width: 34px; height: 29px; }
 }
 
 /* ---------- CARDS / SECTIONS ---------- */
