@@ -358,12 +358,7 @@ function authTab(mode) {
   $('loginForm').classList.toggle('hidden', mode !== 'login');
   $('signupForm').classList.toggle('hidden', mode !== 'signup');
 }
-function signupRole(role) {
-  state.signupRole = role;
-  $('roleCustomerChip').classList.toggle('active', role === 'customer');
-  $('roleDriverChip').classList.toggle('active', role === 'driver');
-  $('driverFields').classList.toggle('hidden', role !== 'driver');
-}
+function signupRole() { state.signupRole = 'customer'; }
 async function login(e) {
   e.preventDefault();
   showLoading();
@@ -395,7 +390,6 @@ async function signup(e) {
   e.preventDefault();
   showLoading();
   try {
-    const role = state.signupRole;
     const payload = {
       email: $('signupEmail').value.trim(),
       password: $('signupPassword').value,
@@ -404,16 +398,14 @@ async function signup(e) {
         data: {
           full_name: $('signupName').value.trim(),
           phone: $('signupPhone').value.trim(),
-          role,
-          service_type: role === 'driver' ? $('signupServiceType').value : null,
-          vehicle_description: role === 'driver' ? $('signupVehicle').value.trim() : null
+          role: 'customer'
         }
       }
     };
     const { data, error } = await db.auth.signUp(payload);
     if (error) throw error;
     if (!data.session) toast(t('auth.checkEmail'), 'success');
-    else if (role === 'driver') await ensureDriverProfile(data.user);
+    else toast('Akoonka Macmiilka waa la sameeyay.', 'success');
   } catch (err) { toast(friendlyError(err), 'error'); }
   finally { showLoading(false); }
 }
@@ -485,7 +477,7 @@ async function handleSession(session) {
   await ensureDriverProfile(state.user);
   await checkAdmin();
   await loadDriver();
-  state.role = state.isAdmin ? 'admin' : (state.driver ? 'driver' : 'customer');
+  state.role = state.isAdmin ? 'admin' : (state.driver?.approval_status === 'approved' ? 'driver' : 'customer');
   buildNav();
   await refreshUnread();
   subscribeNotifications();
@@ -522,21 +514,10 @@ async function loadProfile() {
     : esc(initials(name));
 }
 async function ensureDriverProfile(user) {
-  if (!user || !user.id || user.user_metadata?.role !== 'driver') return;
+  if (!user?.id) { state.driver = null; return; }
   const { data, error } = await db.from('drivers').select('*').eq('user_id', user.id).maybeSingle();
   if (error) { console.warn('driver check', error); return; }
-  if (data) { state.driver = data; return; }
-  const { data: created, error: insErr } = await db.from('drivers').insert({
-    user_id: user.id,
-    full_name: user.user_metadata?.full_name || '',
-    phone: user.user_metadata?.phone || '',
-    service_type: user.user_metadata?.service_type || 'taxi',
-    vehicle_description: user.user_metadata?.vehicle_description || '',
-    approval_status: 'pending',
-    is_online: false
-  }).select().maybeSingle();
-  if (insErr) console.warn('driver create', insErr);
-  state.driver = created || null;
+  state.driver = data || null;
 }
 async function checkAdmin() {
   try {
@@ -1430,7 +1411,22 @@ async function createComment(e, postId) {
    ACCOUNT / PROFILE
    ========================================================= */
 async function renderAccount() {
+  await loadDriver();
+  state.role = state.isAdmin ? 'admin' : (state.driver?.approval_status === 'approved' ? 'driver' : 'customer');
+  buildNav();
   const p = state.profile || {};
+  const staffCard = state.isAdmin ? '' : state.driver
+    ? `<div class="card staff-status-card">
+        <p class="card-title">Codsiga Shaqaalaha</p>
+        <p class="card-sub">Qaybta: ${esc(serviceInfo(state.driver.service_type)[1])}</p>
+        <p class="card-sub" style="margin-top:6px">${state.driver.approval_status === 'approved' ? '✓ Waa lagu aqbalay. Waxaad hadda heli kartaa qaybta shaqaalaha.' : state.driver.approval_status === 'rejected' ? 'Codsiga waa la diiday. La xiriir maamulka si dib loogu eego.' : 'Codsigaaga waa la diray. Sug inta maamulka IGA KEEN uu ka go’aan gaarayo.'}</p>
+        ${state.driver.approval_status === 'approved' ? '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="App.navigate(\'orders\')">Fur dalabyada shaqada</button>' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" onclick="App.refreshStaffStatus()">Hubi xaaladda codsiga</button>'}
+      </div>`
+    : `<div class="card staff-join-card">
+        <p class="card-title">Shaqaale noqo · Ka shaqee IGA KEEN</p>
+        <p class="card-sub">Dooro adeegga aad rabto inaad ka shaqeyso. Codsigaaga adiga ayaa diraya, maamulka IGA KEEN ayaana ansixinaya.</p>
+        <button class="btn btn-primary btn-block" style="margin-top:12px" onclick="App.openStaffApplication()">Codso shaqo</button>
+      </div>`;
   $('screen').innerHTML = `
     <div class="page-head"><h2>${t('account.profile')}</h2><p>${state.role === 'admin' ? 'Maamule' : state.role === 'driver' ? 'Shaqaale / Darawal' : 'Macmiil'}</p></div>
     <div class="card" style="text-align:center">
@@ -1452,9 +1448,62 @@ async function renderAccount() {
         <button class="btn btn-sm btn-secondary" onclick="App.toggleTheme()">${state.theme === 'dark' ? '☀' : '☾'}</button>
       </div>
     </div>
-    <div class="card"><p class="card-title">Nooca Akoonka</p><p class="card-sub">${state.role === 'admin' ? 'Maamule' : state.role === 'driver' ? 'Shaqaale / Darawal' : 'Macmiil'}</p>${state.driver ? `<p class="card-sub" style="margin-top:6px">Adeeg: ${esc(state.driver.service_type)} · Xaalad: ${esc(state.driver.approval_status === 'approved' ? 'La ansixiyey' : state.driver.approval_status === 'rejected' ? 'La diiday' : 'Sugaya ansixin')}</p>` : ''}</div>
+${staffCard}
+    <div class="card"><p class="card-title">Nooca Akoonka</p><p class="card-sub">${state.role === 'admin' ? 'Maamule' : state.role === 'driver' ? 'Shaqaale / Darawal' : 'Macmiil'}</p></div>
     <button class="btn btn-danger btn-block" style="margin-top:14px" onclick="App.logout()">${t('account.logout')}</button>
   `;
+}
+function openStaffApplication() {
+  if (state.driver) return toast('Codsi hore ayuu kuugu jiraa. Hubi xaaladdiisa.', 'error');
+  const p = state.profile || {};
+  openModal(`
+    <div class="modal-head"><h3>Codso inaad Shaqaale noqoto</h3><button class="modal-close" onclick="App.closeModal()">×</button></div>
+    <form onsubmit="App.submitStaffApplication(event)" class="auth-form">
+      <p class="card-sub">Dooro qaybta aad ka shaqaynayso. Maamulka ayaa codsigaaga dib u eegaya ka hor inta aanad dalabyo helin.</p>
+      <label class="field"><span>Magaca oo buuxa</span><input id="staffName" required maxlength="120" value="${esc(p.full_name || '')}" /></label>
+      <label class="field"><span>Telefoon</span><input id="staffPhone" type="tel" required maxlength="40" value="${esc(p.phone || '')}" /></label>
+      <label class="field"><span>Qaybta shaqada</span><select id="staffService" required>
+        <option value="delivery">Delivery</option><option value="taxi">Taxi</option><option value="bajaaj">Bajaaj</option><option value="safar">Safar</option>
+      </select></label>
+      <label class="field"><span>Faahfaahinta gaadiidka / qalabka (haddii loo baahdo)</span><input id="staffVehicle" maxlength="160" placeholder="Tusaale: Mooto, Toyota Vitz..." /></label>
+      <button class="btn btn-primary btn-block" type="submit">Dir codsiga</button>
+    </form>
+  `);
+}
+async function submitStaffApplication(e) {
+  e.preventDefault();
+  if (!state.user?.id || state.driver) return toast('Codsi shaqaale hore ayuu kuugu jiraa.', 'error');
+  const full_name = $('staffName').value.trim();
+  const phone = $('staffPhone').value.trim();
+  const service_type = $('staffService').value;
+  const vehicle_description = $('staffVehicle').value.trim();
+  if (!full_name || !phone || !['taxi','bajaaj','delivery','safar'].includes(service_type)) return toast('Fadlan buuxi xogta saxda ah.', 'error');
+  showLoading();
+  try {
+    const { data, error } = await db.from('drivers').insert({
+      user_id: state.user.id, full_name, phone, service_type, vehicle_description,
+      approval_status: 'pending', is_online: false, is_available: false
+    }).select('*').single();
+    if (error) throw error;
+    state.driver = data;
+    state.role = 'customer';
+    closeModal();
+    buildNav();
+    toast('Codsiga shaqaalaha waa la diray. Sug ansixinta maamulka.', 'success');
+    await renderAccount();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
+}
+async function refreshStaffStatus() {
+  showLoading();
+  try {
+    await loadDriver();
+    state.role = state.isAdmin ? 'admin' : (state.driver?.approval_status === 'approved' ? 'driver' : 'customer');
+    buildNav();
+    await renderAccount();
+    toast(state.role === 'driver' ? 'Waa lagu aqbalay! Qaybta shaqaalaha waa kuu diyaar.' : 'Xaaladda codsiga waa la cusboonaysiiyay.', 'success');
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
 }
 function openEditProfile() {
   const p = state.profile || {};
@@ -1763,7 +1812,7 @@ db.auth.onAuthStateChange(async (event, session) => {
 (function boot() {
   applyTheme();
   applyLanguage();
-  signupRole('customer');
+  signupRole();
   authTab('login');
   db.auth.getSession().then(({ data: { session } }) => handleSession(session));
 })();
@@ -1779,7 +1828,7 @@ window.App = {
   toggleOnline, acceptOrder, openFeeModal, submitFee,
   renderNotifications, markAllRead,
   renderCommunity, openNewPost, createPost, toggleLike, openComments, createComment,
-  renderAccount, openEditProfile, saveProfile, renderProfileView,
+  renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
   renderAdminNotifications, publishNotice,
