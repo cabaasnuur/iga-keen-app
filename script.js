@@ -621,7 +621,6 @@ async function renderCustomerHome() {
   const { data: orders } = await db.from('orders').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(3);
   const { data: notices } = await db.from('app_notices').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(3);
   const services = ['taxi', 'bajaaj', 'delivery', 'safar'];
-  const firstName = (state.profile?.full_name || '').trim().split(/\\s+/)[0] || 'Macmiil';
 
   $('screen').innerHTML = `
     <section class="home-premium-hero">
@@ -629,7 +628,6 @@ async function renderCustomerHome() {
       <div class="home-hero-orb home-hero-orb-two"></div>
       <div class="home-hero-content">
         <span class="home-hero-eyebrow"><span class="home-live-dot"></span> IGA KEEN SERVICE</span>
-        <p class="home-hero-greeting">Ku soo dhawoow, ${esc(firstName)}</p>
         <h2>${t('home.heroTitle')}</h2>
         <p class="home-hero-copy">${t('home.heroSub')}</p>
         <div class="home-hero-bottom">
