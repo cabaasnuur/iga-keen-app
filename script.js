@@ -1132,7 +1132,7 @@ async function renderDirectChat(otherUserId){
   const {data,error}=await db.from('direct_messages').select('*').or(`and(sender_id.eq.${state.user.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${state.user.id})`).order('created_at',{ascending:true}).limit(300);
   if(error)throw error;state.directMessages=data||[];
   await db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',otherUserId).eq('recipient_id',state.user.id).is('read_at',null);
-  $('screen').innerHTML=`<div class="chat-screen"><div class="chat-head"><button class="icon-btn" onclick="App.navigate('community-hub','chat')">←</button><div class="post-avatar">${other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.full_name))}</div><div><p class="card-title">${esc(other.full_name||'IGAKEEN User')}</p><p class="card-sub">Chat gaar ah</p></div></div><div class="chat-body" id="directChatBody"></div><form class="chat-input-row" onsubmit="App.sendDirectMessage(event,'${otherUserId}')"><textarea id="directChatInput" rows="1" placeholder="Qor fariin..." required maxlength="2000"></textarea><button class="send-btn" type="submit">➤</button></form></div>`;
+  $('screen').innerHTML=`<div class="chat-screen"><div class="chat-head"><button class="icon-btn" onclick="App.setCommunityTab('chat')">←</button><div class="post-avatar">${other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.full_name))}</div><div><p class="card-title">${esc(other.full_name||'IGAKEEN User')}</p><p class="card-sub">Chat gaar ah</p></div></div><div class="chat-body" id="directChatBody"></div><form class="chat-input-row" onsubmit="App.sendDirectMessage(event,'${otherUserId}')"><textarea id="directChatInput" rows="1" placeholder="Qor fariin..." required maxlength="2000"></textarea><button class="send-btn" type="submit">➤</button></form></div>`;
   renderDirectChatMessages();
   if(state.directChatChannel)db.removeChannel(state.directChatChannel);
   state.directChatChannel=db.channel('direct-chat-'+[state.user.id,otherUserId].sort().join('-')).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages'},payload=>{
@@ -1334,7 +1334,7 @@ async function renderCommunity(){
 async function toggleLike(postId){
  const {data:ex,error}=await db.from('community_likes').select('id').eq('post_id',postId).eq('user_id',state.user.id).maybeSingle();if(error)return toast(friendlyError(error),'error');
  const result=ex?await db.from('community_likes').delete().eq('id',ex.id):await db.from('community_likes').insert({post_id:postId,user_id:state.user.id});
- if(result.error)return toast(friendlyError(result.error),'error');await renderCommunity();
+ if(result.error)return toast(friendlyError(result.error),'error');if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
 }
 async function toggleFollow(userId){
  if(!userId||userId===state.user.id)return;
@@ -1382,7 +1382,7 @@ async function createPost(e) {
     
     closeModal();
     toast('Post waa la daabacay.', 'success');
-    renderCommunity();
+    if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
   } catch (err) { 
     toast(friendlyError(err), 'error'); 
   } finally { 
@@ -1497,7 +1497,7 @@ async function createComment(e, postId) {
 
     closeModal();
     toast('Faallo waa la daray.', 'success');
-    await renderCommunity();
+    if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
   } catch (err) {
     console.error('Comment insert error:', err);
     toast(friendlyError(err), 'error');
