@@ -585,6 +585,8 @@ async function render() {
     chat: renderChat,
     'order-detail': renderOrderDetail,
     'create-order': renderCreateOrder,
+    'global-shopping': renderGlobalShopping,
+    'admin-shopping': renderAdminGlobalShopping,
     'admin-dashboard': renderAdminDashboard,
     'admin-orders': renderAdminOrders,
     'admin-drivers': renderAdminDrivers,
@@ -661,8 +663,54 @@ function emptyBox(ico, title, sub) {
    ORDER CREATION
    ========================================================= */
 function startOrder(service) {
+  if (service === 'global-shopping') { navigate('global-shopping'); return; }
   state.orderService = service;
   navigate('create-order');
+}
+async function renderGlobalShopping() {
+  $('screen').innerHTML = `
+    <button class="link-btn" style="text-align:left;padding:0;margin-bottom:12px" onclick="App.navigate('home')">← ${t('common.back')}</button>
+    <div class="page-head"><h2>🌍 Suuqyada Caalamiga</h2><p>Link-ga alaabta geli. IGA KEEN ayaa qiimaha iyo keenista kuu hubinaya, kadibna magaalada kuu keenaya.</p></div>
+    <form class="card" onsubmit="App.submitGlobalShopping(event)" style="display:grid;gap:14px">
+      <label class="field"><span>Link-ga alaabta *</span><input id="globalProductUrl" type="url" required placeholder="https://..." /></label>
+      <label class="field"><span>Magaca alaabta (ikhtiyaari)</span><input id="globalProductName" placeholder="Tusaale: telefoon, kabo..." /></label>
+      <label class="field"><span>Tirada aad rabto *</span><input id="globalQuantity" type="number" min="1" max="100" value="1" required /></label>
+      <label class="field"><span>Magaalada laguu keenayo *</span><input id="globalCity" required placeholder="Tusaale: Goldogob" /></label>
+      <label class="field"><span>Telefoonka lagala soo xiriirayo *</span><input id="globalPhone" type="tel" required value="${esc(state.profile?.phone || '')}" placeholder="+252..." /></label>
+      <label class="field"><span>Faahfaahin dheeraad ah</span><textarea id="globalNotes" placeholder="Midab, cabbir ama faahfaahin kale..."></textarea></label>
+      <p class="card-sub">Dalabka marka hore waa la qiimeynayaa. Wax lacag ah ha bixin ilaa IGA KEEN kuu xaqiijiyo qiimaha alaabta iyo keenista.</p>
+      <button class="btn btn-primary btn-block" type="submit">U dir IGA KEEN</button>
+    </form>`;
+}
+async function submitGlobalShopping(e) {
+  e.preventDefault();
+  if (!state.user?.id) return toast('Fadlan marka hore gal.', 'error');
+  const url = $('globalProductUrl').value.trim();
+  try { const parsed = new URL(url); if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('invalid'); }
+  catch (err) { return toast('Fadlan geli link sax ah oo http:// ama https:// ah.', 'error'); }
+  showLoading();
+  try {
+    const { error } = await db.from('global_shopping_requests').insert({
+      user_id: state.user.id,
+      customer_name: state.profile?.full_name || state.user.email || 'Macmiil',
+      customer_phone: $('globalPhone').value.trim(),
+      product_url: url,
+      product_name: $('globalProductName').value.trim() || null,
+      quantity: Number($('globalQuantity').value),
+      destination_city: $('globalCity').value.trim(),
+      notes: $('globalNotes').value.trim() || null
+    });
+    if (error) throw error;
+    hideLoading(); toast('Dalabka waa la diray. IGA KEEN ayaa kula soo xiriiri doona.', 'success'); navigate('home');
+  } catch (err) { hideLoading(); toast(err.message || 'Dalabka lama diri karin.', 'error'); }
+}
+async function renderAdminGlobalShopping() {
+  if (!state.isAdmin) { $('screen').innerHTML = '<div class="empty"><h4>Ma haysato fasax</h4></div>'; return; }
+  const { data, error } = await db.from('global_shopping_requests').select('*').order('created_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  const rows = data || [];
+  $('screen').innerHTML = '<div class="page-head"><h2>🌍 Dalabyada Suuqyada Caalamiga</h2><p>Dalabyada macaamiisha</p></div>' +
+    (rows.length ? rows.map(r => '<article class="card" style="display:grid;gap:8px;margin-bottom:10px"><strong>' + esc(r.product_name || 'Alaab la dalbaday') + ' · ' + esc(r.status) + '</strong><a href="' + esc(r.product_url) + '" target="_blank" rel="noopener noreferrer">Fur link-ga alaabta ↗</a><span class="card-sub">Macmiil: ' + esc(r.customer_name) + ' · ' + esc(r.customer_phone) + '</span><span class="card-sub">Tiro: ' + r.quantity + ' · Magaalo: ' + esc(r.destination_city) + '</span>' + (r.notes ? '<p>' + esc(r.notes) + '</p>' : '') + '<small>' + fmtDate(r.created_at) + '</small></article>').join('') : emptyBox('🌍', 'Weli dalab ma jiro', 'Dalabyada cusub halkan ayay ka soo muuqan doonaan.'));
 }
 async function renderCreateOrder() {
   const s = state.orderService;
@@ -1687,7 +1735,7 @@ async function renderAdminDashboard() {
     <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button class="btn btn-secondary" onclick="App.navigate('admin-drivers')">🚕 ${t('admin.drivers')}</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-fees')">💳 ${t('admin.fees')}</button>
-      <button class="btn btn-secondary" onclick="App.navigate('admin-orders')">🧾 ${t('admin.orders')}</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-orders')">🧾 ${t('admin.orders')}</button><button class="btn btn-secondary" onclick="App.navigate('admin-shopping')">🌍 Suuqyada Caalamiga</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-settings')">⚙ ${t('admin.settings')}</button>
     </div>
   `;
@@ -1920,7 +1968,7 @@ db.auth.onAuthStateChange(async (event, session) => {
 window.App = {
   toggleTheme, cycleLanguage, setLanguage, authTab, signupRole, login, googleLogin, signup,
   openForgot, sendReset, updatePassword, logout, navigate, render,
-  startOrder, submitOrder, useLocation,
+  startOrder, submitOrder, useLocation, submitGlobalShopping,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, markAllRead,
