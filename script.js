@@ -865,11 +865,10 @@ function startOrderMap(order, isDriver) {
     else if(note)note.textContent='Shaqaaluhu weli ma wadaagin goobtiisa.';
   };
   const loadCustomerLocation=async()=>{
-    const {data,error}=await db.from('customer_locations')
-      .select('latitude,longitude,accuracy_m,updated_at')
-      .eq('order_id',order.id).maybeSingle();
-    if(error){if(note)note.textContent='Goobta macmiilka lama heli karo hadda.';return;}
-    if(data)setLivePoint('customer',data.latitude,data.longitude,data.accuracy_m);
+    const {data,error}=await db.rpc('igakeen_get_customer_location',{p_order_id:order.id});
+    if(error){console.warn('Customer location read failed:',error.message);if(note)note.textContent='Goobta macmiilka lama helin: '+error.message;return;}
+    const point=Array.isArray(data)?data[0]:data;
+    if(point)setLivePoint('customer',point.latitude,point.longitude,point.accuracy_m);
     else if(note)note.textContent='Macmiilku weli ma wadaagin goobtiisa. Ha oggolaado GPS-ka.';
   };
 
@@ -903,15 +902,13 @@ function startOrderMap(order, isDriver) {
       const now=Date.now();
       if(now-state.locationPublishAt<8000)return;
       state.locationPublishAt=now;
-      const {error}=await db.from('customer_locations').upsert({
-        order_id:order.id,
-        customer_id:state.user.id,
-        latitude:pos.coords.latitude,
-        longitude:pos.coords.longitude,
-        accuracy_m:pos.coords.accuracy||null,
-        updated_at:new Date().toISOString()
-      },{onConflict:'order_id'});
-      if(error)console.warn('Customer location update failed:',error.message);
+      const {error}=await db.rpc('igakeen_update_customer_location',{
+        p_order_id:order.id,
+        p_latitude:pos.coords.latitude,
+        p_longitude:pos.coords.longitude,
+        p_accuracy_m:pos.coords.accuracy||null
+      });
+      if(error){console.warn('Customer location update failed:',error.message);if(note)note.textContent='GPS-ka macmiilka lama dirin: '+error.message;}
     },err=>{
       if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si shaqaaluhu kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';
     },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
