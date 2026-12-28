@@ -891,6 +891,13 @@ async function renderOrderDetail(id) {
       ${isDriver && o.status === 'new' && feeStatus === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
     </div>
     ${o.driver_id ? `<div class="card"><p class="card-title">Darawalka</p><p class="card-sub">✅ La xiriir: ${esc(o.driver_id.slice(0, 8))}…</p></div>` : `<div class="card"><p class="card-sub">${t('order.noDriver')}</p></div>`}
+    ${o.driver_id && ['confirmed','in_progress'].includes(o.status) ? `
+      <div class="card live-map-card" style="margin-top:14px">
+        <p class="card-title">📍 GPS-ka Darawalka</p>
+        <p class="card-sub" id="orderMapNote">GPS-ka ayaa la diyaarinayaa...</p>
+        <div id="orderLiveMap" class="live-map" style="height:280px;width:100%;margin-top:12px;border-radius:14px;overflow:hidden"></div>
+      </div>
+    ` : ''}
     ${canChat ? `<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="App.openChat('${o.id}')">💬 ${t('order.chat')}</button>` : ''}
   `;
   if (o.driver_id && ['confirmed','in_progress'].includes(o.status)) startOrderMap(o, !!isDriver);
