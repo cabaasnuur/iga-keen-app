@@ -578,6 +578,7 @@ function buildNav() {
   ).join('');
 }
 function navigate(screen, param = null) {
+  if (state.screen === 'order-detail' && screen !== 'order-detail') stopOrderMap();
   state.screen = screen;
   state.screenParam = param;
   $('screen').scrollTop = 0;
