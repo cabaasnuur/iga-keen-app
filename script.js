@@ -1416,7 +1416,8 @@ async function toggleFollow(userId){
  if(state.profileListMode==='followers'){await openFollowers();return;}
  if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
 }
-async function openFollowers(){
+async function openUserProfile(userId){if(!userId)return;state.profileReturnScreen='account';closeModal();navigate('profile',userId);}
+function openFollowers(){
  if(!state.user?.id)return;
  state.profileListMode='followers';
  try{
@@ -1431,7 +1432,7 @@ async function openFollowers(){
   if(pe)throw pe;if(me)throw me;
   const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
   const following=new Set((mine||[]).map(x=>x.following_id));
-  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><div class="follower-identity"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></div><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Following':'Follow back')+'</button></div>';}).join('')+'</div>');
+  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong><span class="follower-open-hint">Profile ↗</span></button><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Following':'Follow back')+'</button></div>';}).join('')+'</div>');
  }catch(err){toast(friendlyError(err),'error');}
 }
 function openNewPost() {
@@ -2187,7 +2188,7 @@ window.App = {
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, openNotification, markAllRead,
   renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
-  renderAccount, openEditProfile, saveProfile, renderProfileView, openFollowers, openStaffApplication, submitStaffApplication, refreshStaffStatus,
+  renderAccount, openEditProfile, saveProfile, renderProfileView, openFollowers, openUserProfile, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminCommunity, adminDeletePost, adminDeleteComment, renderAdminUsers, adminToggleAccountBlock,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
@@ -2228,7 +2229,7 @@ async function renderProfileView(userId){
   if(r[0].error)throw r[0].error;if(!p)throw new Error('Profile not found');
   const own=userId===state.user.id;
   const links=[['instagram_url','Instagram'],['facebook_url','Facebook'],['tiktok_url','TikTok'],['youtube_url','YouTube'],['website_url','Website']].filter(x=>{const v=p[x[0]]||'';return v.indexOf('https://')===0||v.indexOf('http://')===0;});
-  $('screen').innerHTML='<button class="link-btn" style="text-align:left;padding:0;margin-bottom:12px" onclick="App.navigate(\'community\')">← '+t('common.back')+'</button>'+
+  $('screen').innerHTML='<button class="link-btn" style="text-align:left;padding:0;margin-bottom:12px" onclick="App.navigate(\''+(state.profileReturnScreen||'community')+'\')">← '+t('common.back')+'</button>'+
    '<section class="profile-hero-card"><div class="profile-hero-top"><div class="profile-avatar-large">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.display_name)))+'</div><div class="profile-identity"><span class="profile-eyebrow">IGA KEEN MEMBER</span><h2>'+esc(p.display_name||'IG User')+'</h2><p>Member</p></div></div><p class="profile-bio">'+esc(p.bio||'Bio lama gelin.')+'</p><div class="profile-stats"><div><strong>'+followers+'</strong><span>Followers</span></div><div><strong>'+following+'</strong><span>Following</span></div><div><strong>'+posts.length+'</strong><span>Posts</span></div></div>'+
    (own?'':'<button class="btn btn-primary btn-block" onclick="App.toggleFollow(\''+userId+'\')">'+(followed?'Following · Ka noqo':'Follow')+'</button><button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="App.openDirectChat(\''+userId+'\')">✉ Message</button>')+'</section>'+
    (links.length?'<section class="profile-section-card"><div class="profile-section-heading"><h3>Social links</h3></div><div class="profile-social-links">'+links.map(x=>'<a href="'+esc(p[x[0]])+'" target="_blank" rel="noopener noreferrer">'+x[1]+' ↗</a>').join('')+'</div></section>':'')+
