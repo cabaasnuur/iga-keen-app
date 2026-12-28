@@ -2164,7 +2164,7 @@ window.App = {
 
 async function renderAccount(){
  await loadDriver();state.role=state.isAdmin?'admin':(state.driver?.approval_status==='approved'?'driver':'customer');buildNav();const p=state.profile||{};
- let d={};const pr=await db.from('profile_public').select('*').eq('user_id',state.user.id).maybeSingle();if(pr.error)throw pr.error;d=pr.data||{};
+ let d={};const pr=await db.from('profile_public').select('*').eq('user_id',state.user.id).maybeSingle();if(pr.error)throw pr.error;d=pr.data||{};if(!pr.data){const created=await db.from('profile_public').insert({user_id:state.user.id,display_name:p.full_name||'',avatar_url:p.avatar_url||null}).select('*').single();if(created.error)throw created.error;d=created.data||{};}
  const cs=await Promise.all([db.from('community_follows').select('id',{count:'exact',head:true}).eq('following_id',state.user.id),db.from('community_follows').select('id',{count:'exact',head:true}).eq('follower_id',state.user.id)]);
  const f=cs[0].count||0,g=cs[1].count||0,av=p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.full_name));
  const links=[['instagram_url','Instagram'],['facebook_url','Facebook'],['tiktok_url','TikTok'],['youtube_url','YouTube'],['website_url','Website']].filter(x=>{const v=d[x[0]]||'';return v.indexOf('https://')===0||v.indexOf('http://')===0;});
