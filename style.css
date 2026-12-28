@@ -760,3 +760,9 @@ img { max-width: 100%; display: block; }
 .post-actions .post-action:nth-child(2){color:var(--text);background:var(--bg)}
 .post-actions .post-action:nth-child(2):active{border-color:var(--text-2)}
 @media(max-width:380px){.post-actions{gap:6px}.post-actions .post-action{padding:7px 9px;font-size:11px}}
+
+
+/* Refined comment bubble icon */
+.post-comment-action{display:inline-flex;align-items:center;gap:7px}
+.post-comment-icon{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.post-comment-action strong{font-size:11px;font-weight:850}
