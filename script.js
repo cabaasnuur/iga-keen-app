@@ -921,6 +921,18 @@ function startOrderMap(order, isDriver) {
   }
   setTimeout(()=>{if(state.orderMap===map)map.invalidateSize();},180);
 }
+function watchCustomerOrderAssignment(order) {
+  if (!order || order.user_id !== state.user?.id || order.driver_id || !['new','contacted'].includes(order.status)) return;
+  if (state.locationChannel) db.removeChannel(state.locationChannel);
+  state.locationChannel=db.channel('order-assignment-'+order.id)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:'id=eq.'+order.id},async payload=>{
+      const updated=payload.new;
+      if(updated?.driver_id && ['confirmed','in_progress'].includes(updated.status)
+        && state.currentOrder?.id===order.id && !state.currentOrder?.driver_id) {
+        await renderOrderDetail(order.id);
+      }
+    }).subscribe();
+}
 async function renderOrderDetail(id) {
   if (!id) {
     toast('Dalabka lama helin.', 'error');
@@ -962,7 +974,7 @@ async function renderOrderDetail(id) {
     ${canChat ? `<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="App.openChat('${o.id}')">💬 ${t('order.chat')}</button>` : ''}
   `;
   if (o.driver_id && ['confirmed','in_progress'].includes(o.status)) startOrderMap(o, !!isDriver);
-  else stopOrderMap();
+  else { stopOrderMap(); if (!isDriverAccount) watchCustomerOrderAssignment(o); }
 }
 
 /* =========================================================
