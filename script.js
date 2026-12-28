@@ -556,8 +556,8 @@ function buildNav() {
   const items = state.role === 'admin'
     ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-fees', 'fees', t('nav.fees')], ['admin-settings', 'settings', t('nav.settings')]]
     : state.role === 'driver'
-      ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['chat-list', 'community', t('nav.chat')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
-      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['chat-list', 'chat', t('nav.chat')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
+      ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
+      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
   nav.innerHTML = items.map(([id, icon, label]) =>
     `<button class="nav-item ${state.screen === id ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
   ).join('');
@@ -576,6 +576,8 @@ async function render() {
     home: state.role === 'admin' ? renderAdminDashboard : state.role === 'driver' ? renderDriverHome : renderCustomerHome,
     orders: state.role === 'driver' ? renderDriverOrders : renderCustomerOrders,
     community: renderCommunity,
+    'community-hub': renderCommunityHub,
+    'direct-chat': renderDirectChat,
     notifications: renderNotifications,
     account: renderAccount,
     'driver-home': renderDriverHome,
@@ -1101,25 +1103,46 @@ async function submitFee(e, orderId) {
    CHAT
    ========================================================= */
 async function renderChatList() {
-  let orders = [];
-  if (state.role === 'driver' && state.driver) {
-    const { data } = await db.from('orders').select('*').eq('driver_id', state.driver.id).in('status', ['confirmed', 'in_progress', 'completed']).order('updated_at', { ascending: false });
-    orders = data || [];
-  } else {
-    const { data } = await db.from('orders').select('*').eq('user_id', state.user.id).not('driver_id', 'is', null).order('updated_at', { ascending: false });
-    orders = data || [];
-  }
-  $('screen').innerHTML = `
-    <div class="page-head"><h2>${t('nav.chat')}</h2><p>${t('order.chat')}</p></div>
-    ${orders.length ? orders.map(o => `
-      <div class="card order-card" onclick="App.openChat('${o.id}')">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-          <div><p class="card-title">#${esc(o.order_number || o.id.slice(0, 8))}</p><p class="card-sub">${esc(o.pickup_address || '')} → ${esc(o.destination_address || '')}</p></div>
-          ${statusPill(o.status)}
-        </div>
-      </div>`).join('') : emptyBox('💬', t('common.empty'), 'Weli sheeko ma jirto.')}
+  const { data: messages, error } = await db.from('direct_messages').select('sender_id,recipient_id,body,created_at,read_at').or(`sender_id.eq.${state.user.id},recipient_id.eq.${state.user.id}`).order('created_at',{ascending:false}).limit(250);
+  if(error) throw error;
+  const latest=new Map();
+  (messages||[]).forEach(m=>{const id=m.sender_id===state.user.id?m.recipient_id:m.sender_id;if(!latest.has(id))latest.set(id,m);});
+  const ids=[...latest.keys()];
+  let people=[];
+  if(ids.length){const {data,error:pe}=await db.rpc('igakeen_get_public_profiles',{p_user_ids:ids});if(pe)throw pe;people=data||[];}
+  const byId=new Map(people.map(p=>[p.id,p]));
+  let orders=[];
+  if(state.role==='driver'&&state.driver){const {data}=await db.from('orders').select('*').eq('driver_id',state.driver.id).in('status',['confirmed','in_progress','completed']).order('updated_at',{ascending:false});orders=data||[];}
+  else if(state.role!=='admin'){const {data}=await db.from('orders').select('*').eq('user_id',state.user.id).not('driver_id','is',null).order('updated_at',{ascending:false});orders=data||[];}
+  $('screen').innerHTML=`
+    <div class="page-head"><h2>Chat</h2><p>Dadkii aad hore ula sheekaysatay</p></div>
+    ${ids.length?[...latest.entries()].map(([id,m])=>{const p=byId.get(id)||{};return `<div class="card dm-list-card" onclick="App.openDirectChat('${id}')"><div class="post-head"><div class="post-avatar">${p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.full_name||'User'))}</div><div class="post-meta"><strong>${esc(p.full_name||'IGAKEEN User')}</strong><span>${esc(m.body||'Fariin')}</span></div>${m.recipient_id===state.user.id&&!m.read_at?'<span class="badge-pill new">Cusub</span>':''}</div></div>`;}).join(''):emptyBox('💬','Weli chat ma jiro','Bulshada ka dooro qof aad fariin u dirto.')}
+    ${orders.length?'<div class="section-row"><h3>Sheekooyinka dalabyada</h3></div>'+orders.map(o=>`<div class="card order-card" onclick="App.openChat('${o.id}')"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p class="card-title">#${esc(o.order_number||o.id.slice(0,8))}</p><p class="card-sub">${esc(o.pickup_address||'')} → ${esc(o.destination_address||'')}</p></div>${statusPill(o.status)}</div></div>`).join(''):''}
   `;
 }
+async function openDirectChat(otherUserId){
+  if(!otherUserId||otherUserId===state.user.id)return;
+  const {data,error}=await db.rpc('igakeen_get_public_profiles',{p_user_ids:[otherUserId]});
+  if(error)return toast(friendlyError(error),'error');
+  state.directChatUser=data?.[0]; if(!state.directChatUser)return toast('Akoonka qofka lama helin.','error');
+  navigate('direct-chat',otherUserId);
+}
+async function renderDirectChat(otherUserId){
+  const other=state.directChatUser;if(!other||other.id!==otherUserId)return navigate('community-hub');
+  const {data,error}=await db.from('direct_messages').select('*').or(`and(sender_id.eq.${state.user.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${state.user.id})`).order('created_at',{ascending:true}).limit(300);
+  if(error)throw error;state.directMessages=data||[];
+  await db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',otherUserId).eq('recipient_id',state.user.id).is('read_at',null);
+  $('screen').innerHTML=`<div class="chat-screen"><div class="chat-head"><button class="icon-btn" onclick="App.navigate('community-hub','chat')">←</button><div class="post-avatar">${other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.full_name))}</div><div><p class="card-title">${esc(other.full_name||'IGAKEEN User')}</p><p class="card-sub">Chat gaar ah</p></div></div><div class="chat-body" id="directChatBody"></div><form class="chat-input-row" onsubmit="App.sendDirectMessage(event,'${otherUserId}')"><textarea id="directChatInput" rows="1" placeholder="Qor fariin..." required maxlength="2000"></textarea><button class="send-btn" type="submit">➤</button></form></div>`;
+  renderDirectChatMessages();
+  if(state.directChatChannel)db.removeChannel(state.directChatChannel);
+  state.directChatChannel=db.channel('direct-chat-'+[state.user.id,otherUserId].sort().join('-')).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages'},payload=>{
+    const m=payload.new;if(!((m.sender_id===state.user.id&&m.recipient_id===otherUserId)||(m.sender_id===otherUserId&&m.recipient_id===state.user.id))||state.screen!=='direct-chat')return;
+    if(!state.directMessages.some(x=>x.id===m.id))state.directMessages.push(m);renderDirectChatMessages();
+    if(m.recipient_id===state.user.id)db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('id',m.id);
+  }).subscribe();
+}
+function renderDirectChatMessages(){const body=$('directChatBody');if(!body)return;body.innerHTML=state.directMessages.length?state.directMessages.map(m=>`<div class="msg ${m.sender_id===state.user.id?'me':'them'}">${esc(m.body)}<span class="msg-time">${fmtDate(m.created_at)}${m.sender_id===state.user.id?(m.read_at?' · ✓✓':' · ✓'):''}</span></div>`).join(''):'<div class="empty" style="border:0"><div class="empty-ico">💬</div><h4>Wada sheekaysi cusub</h4><p>U dir fariintaada koowaad.</p></div>';body.scrollTop=body.scrollHeight;}
+async function sendDirectMessage(e,otherUserId){e.preventDefault();const input=$('directChatInput'),body=input?.value.trim();if(!body||!otherUserId)return;const {data,error}=await db.from('direct_messages').insert({sender_id:state.user.id,recipient_id:otherUserId,body}).select().single();if(error)return toast(friendlyError(error),'error');if(!state.directMessages.some(m=>m.id===data.id))state.directMessages.push(data);input.value='';renderDirectChatMessages();}
 async function openChat(orderId) {
   if (!orderId) return toast('Sheekadan lama helin.', 'error');
   const { data: o, error } = await db.from('orders').select('*').eq('id', orderId).maybeSingle();
@@ -1286,48 +1309,38 @@ async function markAllRead() {
 /* =========================================================
    COMMUNITY (Using specific columns)
    ========================================================= */
-async function renderCommunity() {
-  let posts = [];
-  let comments = [];
-
-  try {
-    const { data: pData, error: pErr } = await db.from('community_posts').select('*').order('created_at', { ascending: false }).limit(40);
-    if (pErr) throw pErr;
-    posts = pData || [];
-
-    if (posts.length > 0) {
-      const postIds = posts.map(p => p.id);
-      const { data: cData, error: cErr } = await db.from('community_comments').select('*').in('post_id', postIds);
-      if (!cErr) comments = cData || [];
+async function renderCommunityHub(){
+  state.communityTab=state.communityTab||'community';
+  if(state.communityTab==='chat')await renderChatList();else await renderCommunity();
+  $('screen').insertAdjacentHTML('afterbegin',`<div class="social-tabs"><button class="${state.communityTab==='community'?'active':''}" onclick="App.setCommunityTab('community')">◎ Bulsho</button><button class="${state.communityTab==='chat'?'active':''}" onclick="App.setCommunityTab('chat')">◉ Chat</button></div>`);
+}
+function setCommunityTab(tab){state.communityTab=tab==='chat'?'chat':'community';if(state.directChatChannel){db.removeChannel(state.directChatChannel);state.directChatChannel=null;}navigate('community-hub');}
+async function renderCommunity(){
+  let posts=[],comments=[],likes=[],follows=[];
+  try{
+    const {data:pData,error:pErr}=await db.from('community_posts').select('*').order('created_at',{ascending:false}).limit(40);if(pErr)throw pErr;posts=pData||[];
+    if(posts.length){const ids=posts.map(p=>p.id),authors=[...new Set(posts.map(p=>p.user_id).filter(id=>id&&id!==state.user.id))];
+      const [{data:cData},{data:lData},{data:fData}]=await Promise.all([
+        db.from('community_comments').select('*').in('post_id',ids),
+        db.from('community_likes').select('post_id,user_id').in('post_id',ids),
+        authors.length?db.from('community_follows').select('following_id').eq('follower_id',state.user.id).in('following_id',authors):Promise.resolve({data:[]})
+      ]);comments=cData||[];likes=lData||[];follows=fData||[];
     }
-  } catch (err) {
-    console.error('Cilad Bulsho:', err);
-  }
-
-  $('screen').innerHTML = `
-    <div class="page-head" style="display:flex;justify-content:space-between;align-items:start">
-      <div><h2>${t('nav.community')}</h2><p>IGA KEEN Community</p></div>
-      <button class="btn btn-sm btn-primary" onclick="App.openNewPost()">+ ${t('community.newPost')}</button>
-    </div>
-    ${posts.length ? posts.map(p => {
-      const authorName = p.author_name || 'IG User';
-      const likesCount = p.likes_count || 0;
-      const cCount = comments.filter(c => c.post_id === p.id).length;
-
-      return `<div class="card post-card">
-        <div class="post-head">
-          <div class="post-avatar">${esc(initials(authorName))}</div>
-          <div class="post-meta"><strong>${esc(authorName)}</strong><span>${fmtDate(p.created_at)}</span></div>
-        </div>
-        ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
-        ${p.image_url ? `<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">` : ''}
-        <div class="post-actions">
-          <button class="post-action" onclick="App.toggleLike('${p.id}', ${likesCount})">♥ ${likesCount}</button>
-          <button class="post-action" onclick="App.openComments('${p.id}')">💬 ${cCount}</button>
-        </div>
-      </div>`;
-    }).join('') : emptyBox('◎', t('community.noPosts'), 'Qor postkaaga ugu horreeya.')}
-  `;
+  }catch(err){console.error('Cilad Bulsho:',err);toast(friendlyError(err),'error');}
+  $('screen').innerHTML=`<div class="page-head" style="display:flex;justify-content:space-between;align-items:start"><div><h2>Bulsho</h2><p>La wadaag fikradahaaga iyo wararkaaga</p></div><button class="btn btn-sm btn-primary" onclick="App.openNewPost()">+ Qoraal cusub</button></div>
+  ${posts.length?posts.map(p=>{const name=p.author_name||'IG User',own=p.user_id===state.user.id,pl=likes.filter(l=>l.post_id===p.id),liked=pl.some(l=>l.user_id===state.user.id),cc=comments.filter(c=>c.post_id===p.id).length,following=follows.some(f=>f.following_id===p.user_id);
+  return `<div class="card post-card"><div class="post-head"><div class="post-avatar">${esc(initials(name))}</div><div class="post-meta"><strong>${esc(name)}</strong><span>${fmtDate(p.created_at)}</span></div>${!own?'<button class="post-follow '+(following?'following':'')+'" onclick="App.toggleFollow(\''+p.user_id+'\')">'+(following?'Following':'Follow')+'</button>':''}</div>${p.body?'<p class="post-body">'+esc(p.body)+'</p>':''}${p.image_url?'<img class="post-image" src="'+esc(p.image_url)+'" alt="Post image" loading="lazy">':''}<div class="post-actions"><button class="post-action ${liked?'liked':''}" onclick="App.toggleLike('${p.id}')">${liked?'♥ Loved':'♡ Love'} · ${pl.length}</button><button class="post-action" onclick="App.openComments('${p.id}')">💬 Comment · ${cc}</button>${!own?'<button class="post-action" onclick="App.openDirectChat(\''+p.user_id+'\')">✉ Message</button>':''}</div></div>`;}).join(''):emptyBox('◎','Bulsho wali waa madhan','Qor qoraalka ugu horreeya.')}`;
+}
+async function toggleLike(postId){
+ const {data:ex,error}=await db.from('community_likes').select('id').eq('post_id',postId).eq('user_id',state.user.id).maybeSingle();if(error)return toast(friendlyError(error),'error');
+ const result=ex?await db.from('community_likes').delete().eq('id',ex.id):await db.from('community_likes').insert({post_id:postId,user_id:state.user.id});
+ if(result.error)return toast(friendlyError(result.error),'error');await renderCommunity();
+}
+async function toggleFollow(userId){
+ if(!userId||userId===state.user.id)return;
+ const {data:ex,error}=await db.from('community_follows').select('id').eq('follower_id',state.user.id).eq('following_id',userId).maybeSingle();if(error)return toast(friendlyError(error),'error');
+ const result=ex?await db.from('community_follows').delete().eq('id',ex.id):await db.from('community_follows').insert({follower_id:state.user.id,following_id:userId});
+ if(result.error)return toast(friendlyError(result.error),'error');await renderCommunity();
 }
 function openNewPost() {
   openModal(`
@@ -1923,7 +1936,7 @@ window.App = {
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, markAllRead,
-  renderCommunity, openNewPost, createPost, toggleLike, openComments, createComment,
+  renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
   renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
