@@ -725,3 +725,14 @@ img { max-width: 100%; display: block; }
 .admin-note-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:var(--text-2)}
 .admin-note-card small{font-size:11px;color:var(--muted)}
 @media(max-width:420px){.admin-note-card,.admin-notice-card{flex-direction:column}.admin-note-card .btn,.admin-notice-card .btn{align-self:flex-end}}
+
+
+/* Notification detail and attached image */
+.notification-card{display:block;width:100%;text-align:left;cursor:pointer;margin-bottom:10px;padding:14px;color:var(--text)}
+.notification-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.notification-card-head .card-title{margin:0}
+.notification-image-indicator{margin-top:10px;padding:9px 11px;border-radius:11px;background:var(--bg);color:var(--text-2);font-size:11px;font-weight:750}
+.notification-detail-image{display:block;width:100%;max-height:58dvh;object-fit:contain;border-radius:15px;background:var(--bg);margin:0 0 14px}
+.notification-detail-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6;margin:0 0 12px}
+.notification-detail-date{font-size:11px;margin:0 0 16px}
+.admin-notice-preview{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin:9px 0}
