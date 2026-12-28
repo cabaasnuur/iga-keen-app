@@ -791,3 +791,13 @@ img { max-width: 100%; display: block; }
 .iga-map-select-tools{display:flex;gap:7px;flex-wrap:wrap}.iga-map-select-tools button{flex:1;min-width:120px;font-size:11px}
 .iga-order-location-map{height:310px;min-height:280px;border-radius:19px;overflow:hidden;border:1px solid var(--line);background:#e8ecef;z-index:0}
 .iga-location-status{font-size:12px;color:var(--text-2);margin:0;line-height:1.5}
+
+/* Custom IGA KEEN A-to-B location design */
+.iga-custom-pin{width:36px;height:36px;display:grid;place-items:center;border:3px solid #fff;border-radius:14px 14px 14px 4px;transform:rotate(-45deg);box-shadow:0 5px 16px rgba(15,25,45,.3);font-size:13px;font-weight:950;color:#fff}
+.iga-custom-pin span{transform:rotate(45deg)}
+.iga-pin-a{background:#15966b}.iga-pin-b{background:#d94e62}
+.iga-blue-route{filter:drop-shadow(0 2px 3px rgba(25,95,220,.28))}
+.iga-route-summary{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);font-size:11px;color:var(--text-2);font-weight:750}
+.iga-route-summary strong{margin-left:auto;color:#2878ff;font-size:12px;font-weight:900}
+.iga-route-line-sample{width:27px;height:4px;border-radius:9px;background:#2878ff;box-shadow:0 0 0 3px rgba(40,120,255,.10)}
+.iga-order-location-map .leaflet-tooltip{border:0;border-radius:9px;padding:5px 8px;box-shadow:0 3px 12px rgba(0,0,0,.14);font-size:10px;font-weight:850}
