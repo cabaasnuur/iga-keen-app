@@ -746,7 +746,7 @@ async function renderCreateOrder() {
     <button class="link-btn" style="text-align:left;padding:0;margin-bottom:12px" onclick="App.navigate('home')">← ${t('common.back')}</button>
     <div class="page-head"><h2>${ico} ${esc(title)}</h2><p>${esc(serviceInfo(service)[2])}</p></div>
     <form id="orderForm" class="card iga-order-form" onsubmit="App.submitOrder(event)" style="display:grid;gap:14px">
-      <div class="iga-location-head"><strong>Dooro goobaha safarka</strong><span>Habka Uber</span></div>
+      <div class="iga-location-head"><strong>Dooro goobaha safarka</strong><span>IGA KEEN MAP</span></div>
       <div class="iga-location-fields">
         <label class="field"><span>🟢 ${isSafar?'Meesha laga baxayo':t('order.pickup')}</span><input id="pickupAddress" required placeholder="Dooro goobta khariidadda" readonly /></label>
         <label class="field"><span>🔴 ${t('order.destination')}</span><input id="destinationAddress" required placeholder="Dooro meesha loo socdo" readonly /></label>
@@ -756,7 +756,7 @@ async function renderCreateOrder() {
         <button type="button" id="pickDestinationBtn" class="btn btn-sm btn-secondary" onclick="App.setOrderLocationMode('destination')">🔴 Meesha loo socdo</button>
         <button type="button" class="btn btn-sm btn-secondary" onclick="App.useLocation()">◎ Meeshayga hadda</button>
       </div>
-      <div id="orderLocationMap" class="iga-order-location-map"></div>
+      <div id="orderLocationMap" class="iga-order-location-map"></div>\n      <div class="iga-route-summary"><span class="iga-route-line-sample"></span><span>A ilaa B</span><strong id="orderRouteDistance">Sugaya B</strong></div>
       <p id="orderLocationStatus" class="iga-location-status">Khariidadda ku taabo si aad u doorato goobta qaadista.</p>
       <input type="hidden" id="pickupLat"><input type="hidden" id="pickupLng">
       <input type="hidden" id="destLat"><input type="hidden" id="destLng">
@@ -775,23 +775,54 @@ function setOrderLocationMode(mode){
   const p=$('pickPickupBtn'),d=$('pickDestinationBtn');
   if(p)p.className='btn btn-sm '+(mode==='pickup'?'btn-primary':'btn-secondary');
   if(d)d.className='btn btn-sm '+(mode==='destination'?'btn-primary':'btn-secondary');
-  const st=$('orderLocationStatus');if(st)st.textContent=mode==='pickup'?'Hadda khariidadda ku taabo meesha laga qaadayo.':'Hadda khariidadda ku taabo meesha loo socdo.';
+  const st=$('orderLocationStatus');
+  if(st)st.textContent=mode==='pickup'?'A — Taabo khariidadda si aad u dhigto goobta bilowga.':'B — Taabo khariidadda si aad u dhigto meesha loo socdo.';
 }
 function initOrderLocationPicker(){
-  const host=$('orderLocationMap');if(!host||!window.L){const st=$('orderLocationStatus');if(st)st.textContent='Khariidadda lama soo dejin. Cinwaanka dib u fur.';return;}
+  const host=$('orderLocationMap');
+  if(!host||!window.L){const st=$('orderLocationStatus');if(st)st.textContent='Khariidadda lama soo dejin. Dib u fur bogga.';return;}
   if(state.orderPickerMap){state.orderPickerMap.remove();state.orderPickerMap=null;}
-  const map=L.map(host,{zoomControl:false}).setView([6.0,47.0],12);state.orderPickerMap=map;
+  const map=L.map(host,{zoomControl:false}).setView([6.0,47.0],12);
+  state.orderPickerMap=map;
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
   state.orderPickerMarkers={pickup:null,destination:null};
-  const draw=(mode,lat,lng,label)=>{
-    const color=mode==='pickup'?'#15966b':'#dc4d61';
-    const icon=L.divIcon({className:'iga-map-pin-wrap',html:'<div class="iga-map-pin '+(mode==='pickup'?'pickup':'customer')+'"><span>'+(mode==='pickup'?'A':'B')+'</span></div>',iconSize:[38,46],iconAnchor:[19,42]});
+  state.orderPickerRoute=null;
+  const draw=(mode,lat,lng)=>{
+    const icon=L.divIcon({
+      className:'iga-map-pin-wrap',
+      html:'<div class="iga-custom-pin '+(mode==='pickup'?'iga-pin-a':'iga-pin-b')+'"><span>'+(mode==='pickup'?'A':'B')+'</span></div>',
+      iconSize:[42,48],iconAnchor:[21,44]
+    });
     const old=state.orderPickerMarkers[mode];if(old)map.removeLayer(old);
-    state.orderPickerMarkers[mode]=L.marker([lat,lng],{icon,draggable:true}).addTo(map).bindPopup(label|| (mode==='pickup'?'Goobta qaadista':'Meesha loo socdo')).openPopup();
-    state.orderPickerMarkers[mode].on('dragend',e=>{const p=e.target.getLatLng();setOrderLocation(mode,p.lat,p.lng);});
+    state.orderPickerMarkers[mode]=L.marker([lat,lng],{icon,draggable:true,zIndexOffset:mode==='pickup'?500:600})
+      .addTo(map).bindTooltip(mode==='pickup'?'A · Bilow':'B · Meesha loo socdo',{direction:'top',offset:[0,-35]});
+    state.orderPickerMarkers[mode].on('dragend',e=>{
+      const p=e.target.getLatLng();
+      setOrderLocation(mode,p.lat,p.lng);
+    });
+    updateOrderRoute();
+  };
+  const updateOrderRoute=()=>{
+    const a=state.orderPickerMarkers.pickup?.getLatLng();
+    const b=state.orderPickerMarkers.destination?.getLatLng();
+    if(state.orderPickerRoute){map.removeLayer(state.orderPickerRoute);state.orderPickerRoute=null;}
+    if(a&&b){
+      state.orderPickerRoute=L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{
+        color:'#2878ff',weight:6,opacity:.92,lineCap:'round',lineJoin:'round',
+        dashArray:'1 0',className:'iga-blue-route'
+      }).addTo(map);
+      const bounds=L.latLngBounds(a,b);
+      map.fitBounds(bounds.pad(.28),{maxZoom:16});
+      const distance=map.distance(a,b)/1000;
+      const el=$('orderRouteDistance');
+      if(el)el.textContent=distance<1?Math.round(distance*1000)+' m':distance.toFixed(1)+' km';
+    }else{
+      const el=$('orderRouteDistance');if(el)el.textContent='Sugaya B';
+    }
   };
   state.drawOrderLocation=draw;
+  state.updateOrderRoute=updateOrderRoute;
   map.on('click',e=>setOrderLocation(state.orderLocationMode||'pickup',e.latlng.lat,e.latlng.lng));
   setTimeout(()=>map.invalidateSize(),180);
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{
@@ -803,17 +834,15 @@ function initOrderLocationPicker(){
 async function setOrderLocation(mode,lat,lng,silent){
   const latEl=$(mode==='pickup'?'pickupLat':'destLat'),lngEl=$(mode==='pickup'?'pickupLng':'destLng');
   if(!latEl||!lngEl)return;
-  latEl.value=lat;lngEl.value=lng;
+  latEl.value=Number(lat).toFixed(7);lngEl.value=Number(lng).toFixed(7);
   state.drawOrderLocation?.(mode,lat,lng);
-  const status=$('orderLocationStatus');if(status)status.textContent=(mode==='pickup'?'Goobta qaadista':'Meesha loo socdo')+' waa la calaamadeeyay. Cinwaanka ayaa la raadinayaa...';
   const input=$(mode==='pickup'?'pickupAddress':'destinationAddress');
-  try{
-    const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&zoom=18&addressdetails=1');
-    if(res.ok){const data=await res.json();if(input)input.value=data.name||data.display_name?.split(',').slice(0,3).join(', ')||lat.toFixed(5)+', '+lng.toFixed(5);}
-    else if(input)input.value=lat.toFixed(5)+', '+lng.toFixed(5);
-  }catch(_){if(input)input.value=lat.toFixed(5)+', '+lng.toFixed(5);}
-  if(status)status.textContent=(mode==='pickup'?'🟢 Goobta qaadista':'🔴 Meesha loo socdo')+' waa la doortay.';
-  if(!silent&&state.orderPickerMap){const other=mode==='pickup'?'destination':'pickup';const m=state.orderPickerMarkers?.[other];if(m){const group=L.featureGroup([state.orderPickerMarkers.pickup,state.orderPickerMarkers.destination].filter(Boolean));state.orderPickerMap.fitBounds(group.getBounds().pad(.25));}}
+  const short=Number(lat).toFixed(5)+', '+Number(lng).toFixed(5);
+  if(input)input.value=(mode==='pickup'?'Goobta A · ':'Goobta B · ')+short;
+  const status=$('orderLocationStatus');
+  const a=$('pickupLat')?.value&&$('pickupLng')?.value;
+  const b=$('destLat')?.value&&$('destLng')?.value;
+  if(status)status.textContent=a&&b?'Labada goobood waa la doortay. Khadka buluugga ah wuxuu isku xirayaa A ilaa B.':(mode==='pickup'?'Goobta A waa la dhigay. Hadda dooro B.':'Goobta B waa la dhigay. Khariidadda ayaa muujinaysa A ilaa B.');
 }
 function useLocation(){
   const st=$('orderLocationStatus')||$('locStatus');
