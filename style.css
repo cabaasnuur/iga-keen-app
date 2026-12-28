@@ -231,83 +231,97 @@ img { max-width: 100%; display: block; }
   border: 2px solid var(--bg);
 }
 
-/* ---------- PREMIUM BOTTOM NAV ---------- */
+/* ---------- FIGMA-INSPIRED FLOATING NAV DOCK ---------- */
 .bottom-nav {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  height: 70px;
+  padding: 8px;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 5px;
-  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 -8px 28px rgba(16, 24, 40, .07);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 12px 34px rgba(16, 24, 40, .15), 0 2px 6px rgba(16, 24, 40, .06);
   z-index: 999;
 }
 .nav-item {
+  flex: 1 1 0;
   min-width: 0;
-  min-height: 54px;
+  height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   padding: 5px 2px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 17px;
   background: transparent;
   color: var(--text-3);
-  font-size: 10px;
-  line-height: 1.1;
+  font-size: 9px;
+  line-height: 1;
   font-weight: 700;
   white-space: nowrap;
-  transition: color .2s ease, background .2s ease, transform .2s ease;
+  transition: flex .22s ease, color .2s ease, background .2s ease, transform .2s ease;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 .nav-item .nav-ico {
-  width: 42px;
-  height: 32px;
+  width: 27px;
+  height: 25px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
   color: currentColor;
-  transition: transform .2s ease, background .2s ease, color .2s ease;
+  transition: transform .2s ease, color .2s ease;
 }
 .nav-item .nav-ico svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.nav-item .nav-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .nav-item.active {
-  color: var(--text);
-  background: color-mix(in srgb, var(--brand) 7%, transparent);
+  flex: 1.55 1 0;
+  flex-direction: row;
+  gap: 7px;
+  padding: 0 12px;
+  color: #fff;
+  background: #17171b;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .18);
 }
-.nav-item.active .nav-ico {
-  color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 13%, var(--bg-elevated));
-  transform: translateY(-2px);
+.nav-item.active .nav-ico { color: #fff; transform: none; }
+.nav-item.active .nav-label { font-size: 10px; }
+[data-theme="dark"] .bottom-nav {
+  background: #17171b;
+  border-color: rgba(255,255,255,.1);
+  box-shadow: 0 12px 34px rgba(0,0,0,.45);
 }
-.nav-item:active { transform: scale(.94); }
-.nav-item:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+[data-theme="dark"] .nav-item.active {
+  background: #f5f5f7;
+  color: #111114;
 }
+[data-theme="dark"] .nav-item.active .nav-ico { color: #111114; }
+.nav-item:active { transform: scale(.95); }
+.nav-item:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 360px) {
-  .bottom-nav { padding-left: 5px; padding-right: 5px; gap: 2px; }
-  .nav-item { font-size: 9px; }
-  .nav-item .nav-ico { width: 34px; height: 29px; }
+  .bottom-nav { left: 7px; right: 7px; padding: 6px; gap: 2px; }
+  .nav-item { font-size: 8px; }
+  .nav-item.active { gap: 4px; padding: 0 7px; }
+  .nav-item .nav-ico { width: 23px; }
 }
-
 /* ---------- CARDS / SECTIONS ---------- */
 .page-head { margin: 4px 0 16px; }
 .page-head h2 { margin: 0; font-size: 26px; letter-spacing: -.035em; font-weight: 900; }
