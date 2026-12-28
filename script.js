@@ -621,31 +621,60 @@ async function renderCustomerHome() {
   const { data: orders } = await db.from('orders').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(3);
   const { data: notices } = await db.from('app_notices').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(3);
   const services = ['taxi', 'bajaaj', 'delivery', 'safar'];
-  
+  const firstName = (state.profile?.full_name || '').trim().split(/\\s+/)[0] || 'Macmiil';
+
   $('screen').innerHTML = `
-    <div class="hero">
-      <h2>${t('home.heroTitle')}</h2>
-      <p>${t('home.heroSub')}</p>
+    <section class="home-premium-hero">
+      <div class="home-hero-orb home-hero-orb-one"></div>
+      <div class="home-hero-orb home-hero-orb-two"></div>
+      <div class="home-hero-content">
+        <span class="home-hero-eyebrow"><span class="home-live-dot"></span> IGA KEEN SERVICE</span>
+        <p class="home-hero-greeting">Ku soo dhawoow, ${esc(firstName)}</p>
+        <h2>${t('home.heroTitle')}</h2>
+        <p class="home-hero-copy">${t('home.heroSub')}</p>
+        <div class="home-hero-bottom">
+          <span class="home-hero-tag"><span>✦</span> Adeeg fudud · Degdeg · La isku halayn karo</span>
+        </div>
+      </div>
+      <div class="home-hero-watermark" aria-hidden="true">IG</div>
+    </section>
+
+    ${notices?.length ? `<section class="home-notice-card">
+      <div class="home-notice-icon">⌁</div>
+      <div class="home-notice-copy">
+        <strong>${esc(notices[0].title || 'Ogeysiis')}</strong>
+        <p>${esc(notices[0].body || '')}</p>
+      </div>
+      <span class="home-notice-dot"></span>
+    </section>` : ''}
+
+    <div class="home-section-heading">
+      <div><span class="home-section-kicker">DOORO ADEEGGAAGA</span><h3>${t('home.services')}</h3></div>
+      <span class="home-section-count">04 <span>adeeg</span></span>
     </div>
-    ${notices?.length ? `<div class="card" style="margin-bottom:16px;background:var(--card-2)">
-      <p class="card-title" style="font-size:13px">📢 ${esc(notices[0].title || 'Ogeysiis')}</p>
-      <p class="card-sub">${esc(notices[0].body || '')}</p>
-    </div>` : ''}
-    <div class="section-row"><h3>${t('home.services')}</h3></div>
-    <div class="service-grid">
-      ${services.map(s => { const [ico, title, desc] = serviceInfo(s); return `
-        <button class="service-card" onclick="App.startOrder('${s}')">
-          <div class="service-ico">${ico}</div>
+    <div class="service-grid home-premium-services">
+      ${services.map((s, index) => { const [ico, title, desc] = serviceInfo(s); return `
+        <button class="service-card home-service-card home-service-${s}" onclick="App.startOrder('${s}')">
+          <div class="home-service-top"><div class="service-ico">${ico}</div><span class="home-service-arrow">↗</span></div>
           <strong>${esc(title)}</strong>
           <span>${esc(desc)}</span>
+          <small>Dalbo hadda</small>
         </button>`; }).join('')}
     </div>
-    <div class="card" style="background:var(--brand);color:var(--brand-text);border:0">
-      <p class="card-title" style="color:inherit">IGA KEEN</p>
-      <p class="card-sub" style="color:inherit;opacity:.72">Adeeggaaga meel kasta. Dalab degdeg ah, darawal la hubiyay.</p>
+
+    <section class="home-trust-strip">
+      <div class="home-trust-symbol">✦</div>
+      <div><strong>Hal meel, afar adeeg</strong><p>IGA KEEN ayaa kuu fududaynaya helitaanka adeegga aad u baahan tahay.</p></div>
+      <span class="home-trust-mark">IG</span>
+    </section>
+
+    <div class="home-section-heading home-recent-heading">
+      <div><span class="home-section-kicker">DALABYADAADA</span><h3>${t('home.recent')}</h3></div>
+      <button class="home-view-all" onclick="App.navigate('orders')">${t('home.viewAll')} <span>→</span></button>
     </div>
-    <div class="section-row"><h3>${t('home.recent')}</h3><button onclick="App.navigate('orders')">${t('home.viewAll')}</button></div>
-    ${orders?.length ? orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Dalabkaaga ugu horreeya halkan ayuu ka soo muuqan doonaa.')}
+    <div class="home-recent-list">
+      ${orders?.length ? orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Dalabkaaga ugu horreeya halkan ayuu ka soo muuqan doonaa.')}
+    </div>
   `;
 }
 function orderCard(o) {
