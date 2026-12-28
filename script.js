@@ -2161,7 +2161,7 @@ db.auth.onAuthStateChange(async (event, session) => {
    ========================================================= */
 window.App = {
   toggleTheme, cycleLanguage, setLanguage, authTab, signupRole, login, googleLogin, signup,
-  openForgot, sendReset, updatePassword, logout, navigate, render,
+  openForgot, sendReset, openUpdatePassword, updatePassword, logout, navigate, render,
   startOrder, submitOrder, useLocation, submitGlobalShopping,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
