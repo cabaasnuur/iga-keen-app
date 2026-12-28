@@ -705,3 +705,15 @@ img { max-width: 100%; display: block; }
 [data-theme="dark"] .home-service-delivery .service-ico{color:#8dd5ae;background:linear-gradient(145deg,#203b30,#192d25)}
 [data-theme="dark"] .home-service-safar .service-ico{color:#c1b5f2;background:linear-gradient(145deg,#342e4d,#27233b)}
 [data-theme="dark"] .home-service-global .service-ico{color:#8ddbd6;background:radial-gradient(circle at 30% 20%,#294b4c 0%,#1d393a 55%,#172d2e 100%);border-color:rgba(141,219,214,.15)}
+
+
+/* Admin moderation and account controls */
+.admin-moderation-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.admin-comment-row{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:11px 0;border-top:1px solid var(--border)}
+.admin-comment-row>div{min-width:0;flex:1}
+.admin-comment-row strong{font-size:13px}
+.admin-comment-row p{font-size:13px;margin:4px 0;overflow-wrap:anywhere}
+.admin-comment-row small,.admin-user-card small{font-size:11px;color:var(--muted)}
+.admin-user-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.admin-user-top>div{min-width:0}
+.admin-user-card .card-sub{overflow-wrap:anywhere}
