@@ -567,3 +567,76 @@ img { max-width: 100%; display: block; }
 .dm-list-card .post-head{margin:0}
 .dm-list-card .post-meta{min-width:0;flex:1}
 .dm-list-card .post-meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+
+
+/* ---------- PREMIUM CUSTOMER HOME (bottom navigation intentionally untouched) ---------- */
+.home-premium-hero{
+  position:relative;isolation:isolate;overflow:hidden;min-height:224px;
+  padding:23px 21px 20px;border-radius:26px;margin:2px 0 22px;
+  color:#fff;background:linear-gradient(135deg,#151519 0%,#29292f 58%,#414149 100%);
+  box-shadow:0 16px 34px rgba(20,20,25,.16)
+}
+.home-hero-content{position:relative;z-index:2;max-width:88%}
+.home-hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);font-size:9px;font-weight:900;letter-spacing:.13em;color:rgba(255,255,255,.86)}
+.home-live-dot{width:7px;height:7px;border-radius:50%;background:#a8e6bd;box-shadow:0 0 0 4px rgba(168,230,189,.12)}
+.home-hero-greeting{margin:19px 0 5px;color:rgba(255,255,255,.64);font-size:12px;font-weight:600}
+.home-premium-hero h2{position:relative;margin:0;font-size:29px;line-height:1.12;letter-spacing:-.055em;font-weight:900;color:#fff}
+.home-hero-copy{max-width:270px;margin:9px 0 0;color:rgba(255,255,255,.7);font-size:12px;line-height:1.55}
+.home-hero-bottom{margin-top:17px}
+.home-hero-tag{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.88);font-size:10px;font-weight:700}
+.home-hero-tag span{color:#d8d8df}
+.home-hero-orb{position:absolute;z-index:0;border-radius:50%;pointer-events:none}
+.home-hero-orb-one{width:210px;height:210px;right:-74px;top:-83px;border:1px solid rgba(255,255,255,.13);box-shadow:0 0 0 22px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02)}
+.home-hero-orb-two{width:130px;height:130px;right:22px;bottom:-88px;background:rgba(255,255,255,.055)}
+.home-hero-watermark{position:absolute;right:18px;bottom:5px;z-index:1;font-size:78px;line-height:1;font-weight:900;letter-spacing:-.1em;color:rgba(255,255,255,.055);pointer-events:none}
+.home-notice-card{display:flex;align-items:center;gap:11px;padding:13px 14px;margin:-5px 0 22px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow-sm)}
+.home-notice-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:13px;background:var(--bg);font-size:22px;font-weight:900}
+.home-notice-copy{min-width:0;flex:1}
+.home-notice-copy strong{display:block;font-size:12px;font-weight:850}
+.home-notice-copy p{margin:3px 0 0;color:var(--text-2);font-size:11px;line-height:1.4}
+.home-notice-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#8b8b94}
+.home-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 1px 12px}
+.home-section-heading h3{margin:3px 0 0;font-size:19px;font-weight:900;letter-spacing:-.045em}
+.home-section-kicker{font-size:9px;font-weight:900;letter-spacing:.13em;color:var(--text-3)}
+.home-section-count{padding:6px 9px;border:1px solid var(--line);border-radius:999px;color:var(--text-2);font-size:11px;font-weight:900}
+.home-section-count span{font-size:9px;font-weight:700;color:var(--text-3)}
+.home-premium-services{gap:11px;margin-bottom:20px}
+.home-service-card{position:relative;min-height:160px;padding:14px;border-radius:21px;box-shadow:var(--shadow-sm);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.home-service-card:active{transform:scale(.975)}
+.home-service-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px}
+.home-service-card .service-ico{width:45px;height:45px;margin:0;border:0;border-radius:15px;background:var(--bg);font-size:22px}
+.home-service-arrow{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--text-2);font-size:13px}
+.home-service-card strong{font-size:15px;letter-spacing:-.025em}
+.home-service-card>span{min-height:31px;font-size:11px;line-height:1.4}
+.home-service-card small{display:inline-block;margin-top:9px;color:var(--text);font-size:9px;font-weight:900;letter-spacing:.02em}
+.home-service-card small:after{content:"  →";font-size:12px}
+.home-service-taxi .service-ico{background:#f1f1f3}
+.home-service-bajaaj .service-ico{background:#f2f0eb}
+.home-service-delivery .service-ico{background:#edf1ef}
+.home-service-safar .service-ico{background:#efeff4}
+[data-theme="dark"] .home-service-taxi .service-ico,
+[data-theme="dark"] .home-service-bajaaj .service-ico,
+[data-theme="dark"] .home-service-delivery .service-ico,
+[data-theme="dark"] .home-service-safar .service-ico{background:#29292f}
+.home-trust-strip{position:relative;display:flex;align-items:center;gap:12px;overflow:hidden;padding:15px;margin:2px 0 23px;border:1px solid var(--line);border-radius:19px;background:var(--card)}
+.home-trust-symbol{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:13px;background:var(--brand);color:var(--brand-text);font-size:18px}
+.home-trust-strip>div:nth-child(2){min-width:0;flex:1}
+.home-trust-strip strong{font-size:12px;font-weight:900}
+.home-trust-strip p{margin:3px 0 0;color:var(--text-2);font-size:10px;line-height:1.45}
+.home-trust-mark{position:absolute;right:13px;bottom:-13px;color:var(--text-3);opacity:.12;font-size:44px;font-weight:900;letter-spacing:-.1em}
+.home-recent-heading{margin-top:0}
+.home-view-all{padding:6px 0;color:var(--text-2);font-size:11px;font-weight:800}
+.home-view-all span{margin-left:3px;font-size:14px}
+.home-recent-list .order-card{margin-bottom:10px}
+.home-recent-list .empty{padding:27px 16px}
+@media(max-width:360px){
+ .home-premium-hero{padding:20px 17px;min-height:214px}
+ .home-premium-hero h2{font-size:26px}
+ .home-service-card{padding:12px;min-height:154px}
+ .home-service-card .service-ico{width:41px;height:41px}
+}
+[dir="rtl"] .home-hero-content{text-align:right}
+[dir="rtl"] .home-hero-watermark{right:auto;left:18px}
+[dir="rtl"] .home-section-heading{flex-direction:row-reverse}
+[dir="rtl"] .home-notice-card{flex-direction:row-reverse}
+[dir="rtl"] .home-trust-strip{flex-direction:row-reverse}
