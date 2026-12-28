@@ -1488,9 +1488,9 @@ async function renderAdminSettings() {
     ${(fees || []).map(f => `
       <div class="card">
         <p class="card-title">${esc(serviceInfo(f.service_type)[1])}</p>
-        <form onsubmit="App.saveFee(event, '${f.id}')" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-          <label class="field"><span>Customer fee</span><input id="cf-${f.id}" type="number" step="0.01" value="${Number(f.customer_fee || 0)}" /></label>
-          <label class="field"><span>Provider fee</span><input id="pf-${f.id}" type="number" step="0.01" value="${Number(f.provider_fee || 0)}" /></label>
+        <form onsubmit="App.saveFee(event, '${f.service_type}')" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+          <label class="field"><span>Customer fee</span><input id="cf-${f.service_type}" type="number" step="0.01" value="${Number(f.customer_fee || 0)}" /></label>
+          <label class="field"><span>Provider fee</span><input id="pf-${f.service_type}" type="number" step="0.01" value="${Number(f.provider_fee || 0)}" /></label>
           <button class="btn btn-sm btn-primary" style="grid-column:1/-1" type="submit">${t('common.save')}</button>
         </form>
       </div>`).join('') || emptyBox('⚙', t('common.empty'), 'Service fees ma jiraan.')}
@@ -1507,7 +1507,7 @@ async function saveFee(e, feeId) {
       customer_fee: Number($(`cf-${feeId}`).value || 0),
       provider_fee: Number($(`pf-${feeId}`).value || 0),
       updated_at: new Date().toISOString()
-    }).eq('id', feeId);
+    }).eq('service_type', feeId);
     if (error) throw error;
     toast(t('account.saved'), 'success');
   } catch (err) { toast(friendlyError(err), 'error'); }
