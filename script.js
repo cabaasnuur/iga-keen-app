@@ -1412,7 +1412,27 @@ async function toggleFollow(userId){
  if(!userId||userId===state.user.id)return;
  const {data:ex,error}=await db.from('community_follows').select('id').eq('follower_id',state.user.id).eq('following_id',userId).maybeSingle();if(error)return toast(friendlyError(error),'error');
  const result=ex?await db.from('community_follows').delete().eq('id',ex.id):await db.from('community_follows').insert({follower_id:state.user.id,following_id:userId});
- if(result.error)return toast(friendlyError(result.error),'error');if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
+ if(result.error)return toast(friendlyError(result.error),'error');
+ if(state.profileListMode==='followers'){await openFollowers();return;}
+ if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
+}
+async function openFollowers(){
+ if(!state.user?.id)return;
+ state.profileListMode='followers';
+ try{
+  const {data:rels,error}=await db.from('community_follows').select('follower_id').eq('following_id',state.user.id).order('created_at',{ascending:false});
+  if(error)throw error;
+  const ids=[...new Set((rels||[]).map(x=>x.follower_id).filter(id=>id&&id!==state.user.id))];
+  if(!ids.length){openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">Weli qofna kuma follow-gareyn.</div>');return;}
+  const [{data:profiles,error:pe},{data:mine,error:me}]=await Promise.all([
+   db.from('profile_public').select('user_id,display_name,avatar_url').in('user_id',ids),
+   db.from('community_follows').select('following_id').eq('follower_id',state.user.id).in('following_id',ids)
+  ]);
+  if(pe)throw pe;if(me)throw me;
+  const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
+  const following=new Set((mine||[]).map(x=>x.following_id));
+  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><div class="follower-identity"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></div><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Following':'Follow back')+'</button></div>';}).join('')+'</div>');
+ }catch(err){toast(friendlyError(err),'error');}
 }
 function openNewPost() {
   openModal(`
@@ -2167,7 +2187,7 @@ window.App = {
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, openNotification, markAllRead,
   renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
-  renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
+  renderAccount, openEditProfile, saveProfile, renderProfileView, openFollowers, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminCommunity, adminDeletePost, adminDeleteComment, renderAdminUsers, adminToggleAccountBlock,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
@@ -2184,7 +2204,7 @@ async function renderAccount(){
  const f=cs[0].count||0,g=cs[1].count||0,av=p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.full_name));
  const links=[['instagram_url','Instagram'],['facebook_url','Facebook'],['tiktok_url','TikTok'],['youtube_url','YouTube'],['website_url','Website']].filter(x=>{const v=d[x[0]]||'';return v.indexOf('https://')===0||v.indexOf('http://')===0;});
  $('screen').innerHTML='<div class="page-head"><h2>Profile & Account</h2><p>Maamul xogtaada iyo dejimaha akoonkaaga.</p></div>'+
- '<section class="profile-hero-card"><div class="profile-hero-top"><div class="profile-avatar-large">'+av+'</div><div class="profile-identity"><span class="profile-eyebrow">IGA KEEN PROFILE</span><h2>'+esc(p.full_name||'IG User')+'</h2><p>'+esc(p.phone||'')+'</p><small>'+esc(state.user.email||'')+'</small></div><button class="profile-edit-icon" onclick="App.openEditProfile()">✎</button></div><p class="profile-bio">'+esc(d.bio||'Ku dar bio kooban oo dadka kuu sheegaya qofka aad tahay.')+'</p><div class="profile-stats"><div><strong>'+f+'</strong><span>Followers</span></div><div><strong>'+g+'</strong><span>Following</span></div><div><strong>'+(state.role==='admin'?'Admin':state.role==='driver'?'Darawal':'Macmiil')+'</strong><span>Account</span></div></div><button class="btn btn-primary btn-block" onclick="App.openEditProfile()">Wax ka beddel profile-ka</button></section>'+
+ '<section class="profile-hero-card"><div class="profile-hero-top"><div class="profile-avatar-large">'+av+'</div><div class="profile-identity"><span class="profile-eyebrow">IGA KEEN PROFILE</span><h2>'+esc(p.full_name||'IG User')+'</h2><p>'+esc(p.phone||'')+'</p><small>'+esc(state.user.email||'')+'</small></div><button class="profile-edit-icon" onclick="App.openEditProfile()">✎</button></div><p class="profile-bio">'+esc(d.bio||'Ku dar bio kooban oo dadka kuu sheegaya qofka aad tahay.')+'</p><div class="profile-stats"><div class="profile-stat-clickable" role="button" tabindex="0" onclick="App.openFollowers()" onkeydown="if(event.keyCode===13||event.keyCode===32)App.openFollowers()"><strong>'+f+'</strong><span>Followers</span></div><div><strong>'+g+'</strong><span>Following</span></div><div><strong>'+(state.role==='admin'?'Admin':state.role==='driver'?'Darawal':'Macmiil')+'</strong><span>Account</span></div></div><button class="btn btn-primary btn-block" onclick="App.openEditProfile()">Wax ka beddel profile-ka</button></section>'+
  '<section class="profile-section-card"><div class="profile-section-heading"><h3>Social links</h3></div>'+(links.length?'<div class="profile-social-links">'+links.map(x=>'<a href="'+esc(d[x[0]])+'" target="_blank" rel="noopener noreferrer">'+x[1]+' ↗</a>').join('')+'</div>':'<p class="profile-muted">Weli links laguma darin.</p>')+'</section>'+
  '<section class="profile-section-card"><div class="profile-section-heading"><h3>Settings</h3></div><div class="profile-setting-row"><div class="profile-setting-copy"><strong>Luqadda</strong><p>Dooro luqadda application-ka</p></div><select onchange="App.setLanguage(this.value)"><option value="so" '+(state.lang==='so'?'selected':'')+'>Soomaali</option><option value="en" '+(state.lang==='en'?'selected':'')+'>English</option><option value="ar" '+(state.lang==='ar'?'selected':'')+'>العربية</option></select></div><div class="profile-setting-row"><div class="profile-setting-copy"><strong>Dark mode</strong><p id="themeStatus">'+(state.theme==='dark'?'Shidan':'Dansan')+'</p></div><button id="themeSwitch" type="button" role="switch" aria-label="Dark mode" aria-pressed="'+(state.theme==='dark')+'" class="profile-switch '+(state.theme==='dark'?'on':'')+'" onclick="App.toggleTheme()"><span></span></button></div><div class="profile-setting-row"><div class="profile-setting-copy"><strong>Password</strong><p>Beddel password-kaaga</p></div><button class="btn btn-sm btn-secondary" onclick="App.openUpdatePassword()">Beddel</button></div></section>'+
  '<button class="profile-logout" onclick="App.logout()">⇥ Ka bax akoonka</button>';
