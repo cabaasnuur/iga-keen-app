@@ -599,6 +599,7 @@ async function render() {
     'admin-dashboard': renderAdminDashboard,
     'admin-community': renderAdminCommunity,
     'admin-users': renderAdminUsers,
+    'admin-notes': renderAdminNotes,
     'admin-orders': renderAdminOrders,
     'admin-drivers': renderAdminDrivers,
     'admin-fees': renderAdminFees,
@@ -1751,6 +1752,7 @@ async function renderAdminDashboard() {
       <button class="btn btn-secondary" onclick="App.navigate('admin-users')">👥 Maamulka Akoonnada</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-fees')">💳 ${t('admin.fees')}</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-notifications')">📢 Ogeysiisyada</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-notes')">📝 Notes</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-settings')">⚙ ${t('admin.settings')}</button>
     </div>
   `;
@@ -1993,9 +1995,63 @@ async function renderAdminNotifications() {
       <button class="btn btn-primary btn-block" type="submit">${t('admin.publishNotice')}</button>
     </form>
     <div class="section-row"><h3>Published notices</h3></div>
-    ${(notices || []).length ? notices.map(n => `<div class="card"><p class="card-title">${esc(n.title)}</p><p class="card-sub">${esc(n.body)}</p><p class="card-sub" style="font-size:11px">${fmtDate(n.created_at)} · ${esc(n.audience || 'all')}</p></div>`).join('') : emptyBox('📢', t('common.empty'), 'Ma jiraan notices.')}
+    ${(notices || []).length ? notices.map(n => `<div class="card admin-notice-card"><div><p class="card-title">${esc(n.title)}</p><p class="card-sub">${esc(n.body)}</p><p class="card-sub" style="font-size:11px">${fmtDate(n.created_at)} · ${esc(n.audience || 'all')}</p></div><button class="btn btn-sm btn-danger" onclick="App.adminDeleteNotice('${n.id}')">Tirtir ogeysiiska</button></div>`).join('') : emptyBox('📢', t('common.empty'), 'Ma jiraan notices.')}
   `;
 }
+async function renderAdminNotes() {
+  if (!state.isAdmin) return;
+  let notes = [];
+  const { data, error } = await db.from('admin_notes').select('*').order('updated_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  notes = data || [];
+  $('screen').innerHTML = `
+    <div class="page-head"><h2>📝 Admin Notes</h2><p>Qoraallo gudaha maamulka oo kaliya ay arki karaan admins.</p></div>
+    <form class="card admin-note-form" onsubmit="App.adminSaveNote(event)">
+      <label class="field"><span>Cinwaanka note-ka</span><input id="adminNoteTitle" required maxlength="120" placeholder="Tusaale: Hawlaha toddobaadka" /></label>
+      <label class="field"><span>Faahfaahin</span><textarea id="adminNoteBody" required rows="5" placeholder="Qor xusuusin gudaha maamulka..."></textarea></label>
+      <button class="btn btn-primary btn-block" type="submit">Kaydi note</button>
+    </form>
+    <div class="section-row"><h3>Notes kaydsan</h3></div>
+    ${notes.length ? notes.map(n => `<article class="card admin-note-card"><div><strong>${esc(n.title)}</strong><p class="admin-note-body">${esc(n.body).replace(/\\n/g,'<br>')}</p><small>${fmtDate(n.updated_at || n.created_at)}</small></div><button class="btn btn-sm btn-danger" onclick="App.adminDeleteNote('${n.id}')">Tirtir</button></article>`).join('') : emptyBox('📝','Weli note ma jiro','Notes-ka maamulka halkan ayay ka muuqan doonaan.')}
+  `;
+}
+async function adminSaveNote(e) {
+  e.preventDefault();
+  if (!state.isAdmin) return;
+  const title = $('adminNoteTitle').value.trim(), body = $('adminNoteBody').value.trim();
+  if (!title || !body) return;
+  showLoading();
+  try {
+    const { error } = await db.from('admin_notes').insert({ admin_id: state.user.id, title, body });
+    if (error) throw error;
+    toast('Note-ka waa la kaydiyay.','success');
+    await renderAdminNotes();
+  } catch (err) { toast(friendlyError(err),'error'); }
+  finally { showLoading(false); }
+}
+async function adminDeleteNote(id) {
+  if (!state.isAdmin || !id || !confirm('Ma tirtiraysaa note-kan?')) return;
+  showLoading();
+  try {
+    const { error } = await db.from('admin_notes').delete().eq('id',id);
+    if (error) throw error;
+    toast('Note-ka waa la tirtiray.','success');
+    await renderAdminNotes();
+  } catch (err) { toast(friendlyError(err),'error'); }
+  finally { showLoading(false); }
+}
+async function adminDeleteNotice(id) {
+  if (!state.isAdmin || !id || !confirm('Ma tirtiraysaa ogeysiiskan hore? Ogeysiiskaas wuu ka bixi doonaa bogagga isticmaalayaasha.')) return;
+  showLoading();
+  try {
+    const { error } = await db.from('app_notices').delete().eq('id',id);
+    if (error) throw error;
+    toast('Ogeysiiska waa la tirtiray.','success');
+    await renderAdminNotifications();
+  } catch (err) { toast(friendlyError(err),'error'); }
+  finally { showLoading(false); }
+}
+
 async function publishNotice(e) {
   e.preventDefault();
   showLoading();
@@ -2090,6 +2146,7 @@ window.App = {
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminCommunity, adminDeletePost, adminDeleteComment, renderAdminUsers, adminToggleAccountBlock,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
-  renderAdminNotifications, publishNotice,
+  renderAdminNotifications, publishNotice, adminDeleteNotice,
+  renderAdminNotes, adminSaveNote, adminDeleteNote,
   openModal, closeModal
 };
