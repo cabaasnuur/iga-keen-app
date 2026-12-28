@@ -603,7 +603,6 @@ async function render() {
     'admin-orders': renderAdminOrders,
     'admin-drivers': renderAdminDrivers,
     'admin-fees': renderAdminFees,
-    'admin-community': renderCommunity,
     'admin-notifications': renderAdminNotifications,
     'admin-settings': renderAdminSettings,
     profile: renderProfileView
