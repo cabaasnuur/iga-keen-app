@@ -785,3 +785,9 @@ img { max-width: 100%; display: block; }
 .direct-chat-screen .chat-input-row textarea{min-height:42px;max-height:110px;resize:vertical;border:1px solid var(--line);border-radius:15px;padding:11px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;flex:1;min-width:0}
 .direct-chat-screen .send-btn{width:43px;height:43px;flex:0 0 43px;border-radius:14px;background:#25252c;color:#fff;font-size:18px}
 .direct-chat-screen .send-btn:disabled{opacity:.5}
+
+.iga-location-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.iga-location-head strong{font-size:15px}.iga-location-head span{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);border:1px solid var(--line);padding:5px 8px;border-radius:30px}
+.iga-location-fields{display:grid;gap:10px}.iga-location-fields input[readonly]{background:var(--bg);cursor:default}
+.iga-map-select-tools{display:flex;gap:7px;flex-wrap:wrap}.iga-map-select-tools button{flex:1;min-width:120px;font-size:11px}
+.iga-order-location-map{height:310px;min-height:280px;border-radius:19px;overflow:hidden;border:1px solid var(--line);background:#e8ecef;z-index:0}
+.iga-location-status{font-size:12px;color:var(--text-2);margin:0;line-height:1.5}
