@@ -304,11 +304,12 @@ function orderTimeline(o) {
 }
 
 function serviceInfo(s) {
+  const icon = (paths) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
   const map = {
-    taxi: ['🚕', t('service.taxi'), t('service.taxi.desc')],
-    bajaaj: ['🛺', t('service.bajaaj'), t('service.bajaaj.desc')],
-    delivery: ['📦', t('service.delivery'), t('service.delivery.desc')],
-    safar: ['🧳', t('service.safar'), t('service.safar.desc')]
+    taxi: [icon('<path d="M5 17h14l1-6-2-5H6l-2 5 1 6Z"/><path d="M4 11h16M7 17v2m10-2v2M7 14h.01M17 14h.01M8 6l1-3h6l1 3"/>'), t('service.taxi'), t('service.taxi.desc')],
+    bajaaj: [icon('<path d="M4 15h16l-1-5-3-2H8l-3 2-1 5Z"/><path d="M8 8 7 5h5v3m3 0V5h2l2 3M7 15a2 2 0 1 0 4 0m4 0a2 2 0 1 0 4 0"/>'), t('service.bajaaj'), t('service.bajaaj.desc')],
+    delivery: [icon('<path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><path d="M17 11v3h4M7 18a2 2 0 1 0 4 0m5 0a2 2 0 1 0 4 0"/>'), t('service.delivery'), t('service.delivery.desc')],
+    safar: [icon('<rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 11h14M10 11v2m4-2v2"/>'), t('service.safar'), t('service.safar.desc')]
   };
   return map[s] || ['•', s || '—', ''];
 }
@@ -632,7 +633,7 @@ async function renderCustomerHome() {
     <div class="home-section-heading"><div><span class="home-section-kicker">ADEEGYADA IGA KEEN</span><h3>Dooro adeeggaaga</h3></div><span class="home-section-count">05 <span>adeeg</span></span></div>
     <div class="service-grid home-premium-services">
       ${serviceCards}
-      <button class="service-card home-service-card home-service-global" onclick="App.startOrder('global-shopping')"><div class="home-service-top"><div class="service-ico">🌍</div><span class="home-service-arrow">↗</span></div><strong>Suuqyada Caalamiga</strong><span>Link-ga alaabta soo geli; IGA KEEN ayaa kuu soo iibinaya oo kuu keenaya.</span><small>Dalbo alaab</small></button>
+      <button class="service-card home-service-card home-service-global" onclick="App.startOrder('global-shopping')"><div class="home-service-top"><div class="service-ico service-ico-global"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M3 10.5h15M10.5 3a12 12 0 0 1 0 15M10.5 3a12 12 0 0 0 0 15M16 16l2.2 2.2L22 14.5M16.5 21h5"/></svg></div><span class="home-service-arrow">↗</span></div><strong>Suuqyada Caalamiga</strong><span>Link-ga alaabta soo geli; IGA KEEN ayaa kuu soo iibinaya oo kuu keenaya.</span><small>Dalbo alaab</small></button>
     </div>
     <div class="home-section-heading home-recent-heading"><div><span class="home-section-kicker">DALABYADAADA</span><h3>${t('home.recent')}</h3></div><button class="home-view-all" onclick="App.navigate('orders')">${t('home.viewAll')} <span>→</span></button></div>
     <div class="home-recent-list">${orders?.length ? orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Dalabkaaga ugu horreeya halkan ayuu ka soo muuqan doonaa.')}</div>
