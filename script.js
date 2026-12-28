@@ -961,12 +961,10 @@ async function renderOrderDetail(id) {
     </div>
     ${orderTimeline(o)}
     ${o.driver_id && ['confirmed','in_progress'].includes(o.status) ? `<div class="card" style="margin-top:12px"><p class="card-title">Live Map · Goobta darawalka</p><div id="orderLiveMap" class="live-map"></div><p id="orderMapNote" class="card-sub" style="margin-top:9px">Khariidadda waa la diyaarinayaa...</p></div>` : ''}
-    <div class="card">
-      <p class="card-title">${t('driver.feeStatus')}</p>
-      <p class="card-sub">${feeStatus === 'confirmed' ? '✅ ' + t('order.feeConfirmed') : feeStatus === 'submitted' ? '⏳ ' + t('order.feeSubmitted') : '💰 ' + t('order.feeRequired') + ': ' + fmtMoney(o.provider_fee, o.currency)}</p>
-      ${(isDriver || canAccept) && feeStatus !== 'confirmed' ? `<button class="btn btn-secondary btn-block btn-sm" style="margin-top:12px" onclick="App.openFeeModal('${o.id}')">${t('order.feePay')}</button>` : ''}
-      ${canAccept && feeStatus === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
-    </div>
+    ${canAccept ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
+    ${isDriver && o.status === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.updateDriverOrderStatus('${o.id}','in_progress')">Bilow shaqada</button>` : ''}
+    ${isDriver && o.status === 'in_progress' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.updateDriverOrderStatus('${o.id}','completed')">Shaqada dhammee</button>` : ''}
+    ${isDriver && o.status === 'completed' ? `<div class="card" style="margin-top:12px"><p class="card-title">${t('driver.feeStatus')}</p><p class="card-sub">${feeStatus === 'confirmed' ? '✅ ' + t('order.feeConfirmed') : feeStatus === 'submitted' ? '⏳ Fee-ga waa la gudbiyay, Admin ayaa xaqiijinaya.' : 'Shaqadu way dhammaatay. Hadda bixi fee-ga: ' + fmtMoney(o.provider_fee, o.currency)}</p>${feeStatus !== 'confirmed' && feeStatus !== 'submitted' ? `<button class="btn btn-secondary btn-block btn-sm" style="margin-top:12px" onclick="App.openFeeModal('${o.id}')">${t('order.feePay')}</button>` : ''}</div>` : ''}
     ${o.driver_id ? `<div class="card"><p class="card-title">Darawalka</p><p class="card-sub">✅ La xiriir: ${esc(o.driver_id.slice(0, 8))}…</p></div>` : `<div class="card"><p class="card-sub">${t('order.noDriver')}</p></div>`}
     ${canChat ? `<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="App.openChat('${o.id}')">💬 ${t('order.chat')}</button>` : ''}
   `;
@@ -1038,20 +1036,32 @@ async function acceptOrder(orderId) {
     navigate('order-detail', orderId);
   } catch (err) {
     console.error(err);
-    toast('Dalabka lama aqbalin. Hubi fee-ga ama xaaladda dalabka.', 'error');
+    toast('Dalabka lama aqbalin. Hubi xaaladda dalabka iyo akoonka darawalka.', 'error');
   } finally { showLoading(false); }
 }
 
+async function updateDriverOrderStatus(orderId, nextStatus) {
+  if (!orderId || !['in_progress','completed'].includes(nextStatus)) return;
+  showLoading();
+  try {
+    const { error } = await db.rpc('igakeen_driver_update_order_status', { p_order_id: orderId, p_status: nextStatus });
+    if (error) throw error;
+    toast(nextStatus === 'completed' ? 'Shaqada waa la dhammeeyay. Hadda fee-ga bixi.' : 'Shaqada waa la bilaabay.', 'success');
+    await renderOrderDetail(orderId);
+  } catch (err) { console.error(err); toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
+}
 /* =========================================================
    FEE PAYMENT
    ========================================================= */
 function openFeeModal(orderId) {
   if (!orderId) return toast('Dalab khaldan.', 'error');
   const o = state.currentOrder;
+  if (!state.driver || o?.driver_id !== state.driver.id || o?.status !== 'completed') return toast('Fee-ga waxaa la bixiyaa kaliya marka shaqadu dhammaato.', 'error');
   openModal(`
     <div class="modal-head"><h3>${t('driver.feeModal')}</h3><button class="modal-close" onclick="App.closeModal()">×</button></div>
     <div class="card" style="background:var(--bg);box-shadow:none;margin-bottom:14px">
-      <p class="card-sub">${t('order.feeRequired')}: <strong>${fmtMoney(o?.provider_fee, o?.currency)}</strong></p>
+      <p class="card-sub">Shaqadu way dhammaatay. Fee-ga hadda bixi: <strong>${fmtMoney(o?.provider_fee, o?.currency)}</strong></p>
     </div>
     <form onsubmit="App.submitFee(event, '${orderId}')" class="auth-form">
       <label class="field"><span>${t('driver.reference')}</span><input id="feeRef" required placeholder="Tusaale: EVC-123456" /></label>
@@ -1896,7 +1906,7 @@ window.App = {
   openForgot, sendReset, updatePassword, logout, navigate, render,
   startOrder, submitOrder, useLocation,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
-  toggleOnline, acceptOrder, openFeeModal, submitFee,
+  toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, markAllRead,
   renderCommunity, openNewPost, createPost, toggleLike, openComments, createComment,
   renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
