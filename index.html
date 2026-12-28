@@ -51,19 +51,7 @@
 
       <!-- SIGNUP -->
       <form id="signupForm" class="auth-form hidden" onsubmit="App.signup(event)">
-        <div class="field">
-          <span data-i18n="auth.iam">Macmiil mise Darawal?</span>
-          <div class="role-choice" role="radiogroup">
-            <label class="role-chip active" id="roleCustomerChip">
-              <input type="radio" name="signupRole" value="customer" checked onchange="App.signupRole('customer')" />
-              <span data-i18n="role.customer">Macmiil</span>
-            </label>
-            <label class="role-chip" id="roleDriverChip">
-              <input type="radio" name="signupRole" value="driver" onchange="App.signupRole('driver')" />
-              <span data-i18n="role.driver">Darawal</span>
-            </label>
-          </div>
-        </div>
+        <p class="hint" style="margin:0 0 12px">Akoon kasta wuxuu ku bilaabmaa Macmiil. Haddii aad rabto inaad IGA KEEN ka shaqeyso, codsi ka dir Profile-kaaga markaad gasho.</p>
 
         <label class="field">
           <span data-i18n="auth.fullName">Magaca oo buuxa</span>
@@ -81,23 +69,6 @@
           <span data-i18n="auth.password">Password</span>
           <input type="password" id="signupPassword" autocomplete="new-password" required minlength="6" placeholder="••••••••" />
         </label>
-
-        <div id="driverFields" class="hidden">
-          <label class="field">
-            <span data-i18n="driver.serviceType">Adeegga</span>
-            <select id="signupServiceType">
-              <option value="taxi">Taxi</option>
-              <option value="bajaaj">Bajaaj</option>
-              <option value="delivery">Delivery</option>
-              <option value="safar">Safar</option>
-            </select>
-          </label>
-          <label class="field">
-            <span data-i18n="driver.vehicle">Faahfaahinta gaariga</span>
-            <input type="text" id="signupVehicle" placeholder="Tusaale: Toyota Vitz — Silver" />
-          </label>
-          <p class="hint" data-i18n="driver.pendingHint">Darawallada cusub waxaa ansixiya maamulka ka hor inta aanay dalabyo qaadan.</p>
-        </div>
 
         <button type="submit" class="btn btn-primary btn-block" id="signupBtn" data-i18n="auth.signup">Diiwaangelin</button>
       </form>
