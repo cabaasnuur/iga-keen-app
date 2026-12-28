@@ -590,7 +590,7 @@ async function render() {
   if (!state.user) return;
   const fn = {
     home: state.role === 'admin' ? renderAdminDashboard : state.role === 'driver' ? renderDriverHome : renderCustomerHome,
-    orders: renderCustomerOrders,
+    orders: state.role === 'driver' ? renderDriverOrders : renderCustomerOrders,
     community: renderCommunity,
     notifications: renderNotifications,
     account: renderAccount,
@@ -794,6 +794,31 @@ async function renderCustomerOrders() {
     <div id="ordersList">${state.orders.length ? state.orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Ma jiraan dalabyo.')}</div>
   `;
 }
+async function renderDriverOrders() {
+  await loadDriver();
+  if (!state.driver) {
+    $('screen').innerHTML = `<div class="page-head"><h2>Dalabyada shaqada</h2></div>${emptyBox('🧑‍✈️','Akoon shaqaale lama helin','Fadlan hubi in diiwaangelintaadu ahayd Shaqaale/Darawal.')}`;
+    return;
+  }
+  if (state.driver.approval_status !== 'approved') {
+    const msg = state.driver.approval_status === 'rejected' ? 'Codsiga shaqaalaha waa la diiday.' : 'Akoonka shaqaalaha wuxuu sugayaa ansixinta maamulka.';
+    $('screen').innerHTML = `<div class="page-head"><h2>Dalabyada Shaqada</h2></div><div class="card"><p class="card-title">Xaaladda Akoonka</p><p class="card-sub">⏳ ${esc(msg)}</p></div>`;
+    return;
+  }
+  const { data: available, error: availableError } = await db.from('orders').select('*').eq('status','new').is('driver_id',null).eq('service_type',state.driver.service_type).order('created_at',{ascending:false}).limit(30);
+  const { data: assigned, error: assignedError } = await db.from('orders').select('*').eq('driver_id',state.driver.id).in('status',['confirmed','in_progress']).order('created_at',{ascending:false});
+  const { data: completed } = await db.from('orders').select('*').eq('driver_id',state.driver.id).eq('status','completed').order('created_at',{ascending:false}).limit(20);
+  if (availableError || assignedError) throw availableError || assignedError;
+  $('screen').innerHTML = `
+    <div class="page-head"><h2>Dalabyada Shaqada</h2><p>${esc(state.driver.service_type)} · ${state.driver.is_online ? 'Online' : 'Offline'}</p></div>
+    <div class="section-row"><h3>Dalabyo kuu furan</h3><span class="badge-pill">${available?.length || 0}</span></div>
+    ${available?.length ? available.map(orderCard).join('') : emptyBox('🚕','Dalabyo ma jiraan','Marka dalab cusub yimaado, halkan ayuu ka soo muuqan doonaa.')}
+    <div class="section-row"><h3>Dalabyada laguu qoondeeyey</h3><span class="badge-pill">${assigned?.length || 0}</span></div>
+    ${assigned?.length ? assigned.map(orderCard).join('') : emptyBox('📋','Weli laguma qoondeyn dalab','Dalabyada aad aqbashay halkan ayay ka muuqanayaan.')}
+    <div class="section-row"><h3>Dalabyadii dhammaaday</h3></div>
+    ${completed?.length ? completed.map(orderCard).join('') : emptyBox('✓','Taariikh ma jirto','Dalabyada aad dhammayso halkan ayay ka muuqan doonaan.')}
+  `;
+}
 function filterCustomerOrders(filter, btn) {
   document.querySelectorAll('#orderFilter button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -864,7 +889,9 @@ async function renderOrderDetail(id) {
   const { data: o, error } = await db.from('orders').select('*').eq('id', id).maybeSingle();
   if (error || !o) throw error || new Error('Order not found');
   state.currentOrder = o;
-  const isDriver = state.driver && o.driver_id === state.driver.id;
+  const isDriverAccount = state.role === 'driver' && !!state.driver;
+  const isDriver = isDriverAccount && o.driver_id === state.driver.id;
+  const canAccept = isDriverAccount && state.driver.approval_status === 'approved' && !o.driver_id && o.status === 'new' && o.service_type === state.driver.service_type;
   const canChat = o.driver_id && (o.user_id === state.user.id || isDriver);
   const feeStatus = o.provider_fee_status || 'unpaid';
   $('screen').innerHTML = `
@@ -888,8 +915,8 @@ async function renderOrderDetail(id) {
     <div class="card">
       <p class="card-title">${t('driver.feeStatus')}</p>
       <p class="card-sub">${feeStatus === 'confirmed' ? '✅ ' + t('order.feeConfirmed') : feeStatus === 'submitted' ? '⏳ ' + t('order.feeSubmitted') : '💰 ' + t('order.feeRequired') + ': ' + fmtMoney(o.provider_fee, o.currency)}</p>
-      ${isDriver && feeStatus !== 'confirmed' ? `<button class="btn btn-secondary btn-block btn-sm" style="margin-top:12px" onclick="App.openFeeModal('${o.id}')">${t('order.feePay')}</button>` : ''}
-      ${isDriver && o.status === 'new' && feeStatus === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
+      ${(isDriver || canAccept) && feeStatus !== 'confirmed' ? `<button class="btn btn-secondary btn-block btn-sm" style="margin-top:12px" onclick="App.openFeeModal('${o.id}')">${t('order.feePay')}</button>` : ''}
+      ${canAccept && feeStatus === 'confirmed' ? `<button class="btn btn-primary btn-block btn-sm" style="margin-top:12px" onclick="App.acceptOrder('${o.id}')">${t('order.accept')}</button>` : ''}
     </div>
     ${o.driver_id ? `<div class="card"><p class="card-title">Darawalka</p><p class="card-sub">✅ La xiriir: ${esc(o.driver_id.slice(0, 8))}…</p></div>` : `<div class="card"><p class="card-sub">${t('order.noDriver')}</p></div>`}
     ${o.driver_id && ['confirmed','in_progress'].includes(o.status) ? `
@@ -1146,9 +1173,9 @@ function subscribeNotifications() {
 function subscribeOrders() {
   const uid = state.user?.id || FALLBACK_UUID;
   if (state.orderChannel) db.removeChannel(state.orderChannel);
-  const filter = state.role === 'driver' && state.driver ? `driver_id=eq.${state.driver.id}` : `user_id=eq.${uid}`;
+  const filter = state.role === 'driver' && state.driver ? null : `user_id=eq.${uid}`;
   state.orderChannel = db.channel(`orders-${uid}`)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter }, () => {
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', ...(filter ? { filter } : {}) }, () => {
       if (['orders', 'order-detail', 'home', 'driver-home'].includes(state.screen)) render();
     })
     .subscribe();
@@ -1405,7 +1432,7 @@ async function createComment(e, postId) {
 async function renderAccount() {
   const p = state.profile || {};
   $('screen').innerHTML = `
-    <div class="page-head"><h2>${t('account.profile')}</h2><p>${esc(p.role || state.role)}</p></div>
+    <div class="page-head"><h2>${t('account.profile')}</h2><p>${state.role === 'admin' ? 'Maamule' : state.role === 'driver' ? 'Shaqaale / Darawal' : 'Macmiil'}</p></div>
     <div class="card" style="text-align:center">
       <div class="logo-mark" style="margin-bottom:10px">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : esc(initials(p.full_name))}</div>
       <p class="card-title">${esc(p.full_name || 'IG User')}</p>
@@ -1425,7 +1452,7 @@ async function renderAccount() {
         <button class="btn btn-sm btn-secondary" onclick="App.toggleTheme()">${state.theme === 'dark' ? '☀' : '☾'}</button>
       </div>
     </div>
-    ${state.driver ? `<div class="card"><p class="card-title">${t('role.driver')}</p><p class="card-sub">${esc(state.driver.service_type)} · ${esc(state.driver.approval_status)}</p></div>` : ''}
+    <div class="card"><p class="card-title">Nooca Akoonka</p><p class="card-sub">${state.role === 'admin' ? 'Maamule' : state.role === 'driver' ? 'Shaqaale / Darawal' : 'Macmiil'}</p>${state.driver ? `<p class="card-sub" style="margin-top:6px">Adeeg: ${esc(state.driver.service_type)} · Xaalad: ${esc(state.driver.approval_status === 'approved' ? 'La ansixiyey' : state.driver.approval_status === 'rejected' ? 'La diiday' : 'Sugaya ansixin')}</p>` : ''}</div>
     <button class="btn btn-danger btn-block" style="margin-top:14px" onclick="App.logout()">${t('account.logout')}</button>
   `;
 }
