@@ -326,8 +326,16 @@ function applyTheme() {
 function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   applyTheme();
-  // Refresh the account settings so the switch position and status label match the active theme.
-  if (state.user && state.screen === 'account') renderAccount();
+
+  // Update the switch and label synchronously; do not wait for profile data to reload.
+  const themeSwitch = $('themeSwitch');
+  const themeLabel = $('themeStatus');
+  if (themeSwitch) {
+    themeSwitch.classList.toggle('on', state.theme === 'dark');
+    themeSwitch.setAttribute('aria-pressed', String(state.theme === 'dark'));
+  }
+  if (themeLabel) themeLabel.textContent = state.theme === 'dark' ? t('account.dark') : t('account.light');
+
   if (state.user) {
     db.from('profiles').update({ theme: state.theme }).eq('id', state.user.id)
       .then(({ error }) => { if (error) console.warn('Theme preference was not saved to profile:', error.message); });
@@ -1606,8 +1614,8 @@ async function renderAccount() {
           <option value="ar" ${state.lang === 'ar' ? 'selected' : ''}>العربية</option>
         </select>
       </div>
-      <div class="list-item"><div class="list-main"><strong>${t('account.theme')}</strong><p>${state.theme === 'dark' ? t('account.dark') : t('account.light')}</p></div>
-        <button class="btn btn-sm btn-secondary" onclick="App.toggleTheme()">${state.theme === 'dark' ? '☀' : '☾'}</button>
+      <div class="list-item"><div class="list-main"><strong>${t('account.theme')}</strong><p id="themeStatus">${state.theme === 'dark' ? t('account.dark') : t('account.light')}</p></div>
+        <button id="themeSwitch" class="profile-switch ${state.theme === 'dark' ? 'on' : ''}" type="button" role="switch" aria-label="Dark mode" aria-pressed="${state.theme === 'dark'}" onclick="App.toggleTheme()"><span></span></button>
       </div>
     </div>
 ${staffCard}
