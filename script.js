@@ -580,10 +580,10 @@ function buildNav() {
   const items = state.role === 'admin'
     ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-community', 'community', 'Bulsho'], ['admin-users', 'account', 'Isticmaalayaal']]
     : state.role === 'driver'
-      ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
-      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
+      ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['chat-list', 'chat', 'Message'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
+      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['chat-list', 'chat', 'Message'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
   nav.innerHTML = items.map(([id, icon, label]) =>
-    `<button class="nav-item ${(state.screen === id || (id === 'community-hub' && ['direct-chat','chat-list','chat'].includes(state.screen))) ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
+    `<button class="nav-item ${(state.screen === id || (id === 'community-hub' && state.screen === 'community-hub') || (id === 'chat-list' && ['direct-chat','chat-list','chat'].includes(state.screen))) ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
   ).join('');
 }
 function navigate(screen, param = null) {
