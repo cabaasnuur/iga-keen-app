@@ -559,7 +559,7 @@ function buildNav() {
       ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
       : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
   nav.innerHTML = items.map(([id, icon, label]) =>
-    `<button class="nav-item ${state.screen === id ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
+    `<button class="nav-item ${(state.screen === id || (id === 'community-hub' && ['direct-chat','chat-list','chat'].includes(state.screen))) ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
   ).join('');
 }
 function navigate(screen, param = null) {
