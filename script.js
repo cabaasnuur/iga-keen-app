@@ -474,6 +474,14 @@ async function handleSession(session) {
     return;
   }
   state.user = session.user;
+  try {
+    const { data: blocked, error: blockCheckError } = await db.rpc('igakeen_is_account_blocked');
+    if (!blockCheckError && blocked === true) {
+      await db.auth.signOut();
+      toast('Akoontigaan waxaa xannibay maamulka IGA KEEN.', 'error');
+      return;
+    }
+  } catch (blockCheckError) { console.warn('Account restriction check failed:', blockCheckError); }
   $('authScreen').classList.add('hidden');
   $('appShell').classList.remove('hidden');
   await loadProfile();
@@ -555,7 +563,7 @@ function buildNav() {
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg>'
   };
   const items = state.role === 'admin'
-    ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-fees', 'fees', t('nav.fees')], ['admin-settings', 'settings', t('nav.settings')]]
+    ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-community', 'community', 'Bulsho'], ['admin-users', 'account', 'Isticmaalayaal']]
     : state.role === 'driver'
       ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
       : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community-hub', 'community', 'Bulsho'], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
@@ -589,6 +597,8 @@ async function render() {
     'global-shopping': renderGlobalShopping,
     'admin-shopping': renderAdminGlobalShopping,
     'admin-dashboard': renderAdminDashboard,
+    'admin-community': renderAdminCommunity,
+    'admin-users': renderAdminUsers,
     'admin-orders': renderAdminOrders,
     'admin-drivers': renderAdminDrivers,
     'admin-fees': renderAdminFees,
@@ -1737,10 +1747,112 @@ async function renderAdminDashboard() {
       <button class="btn btn-secondary" onclick="App.navigate('admin-drivers')">🚕 ${t('admin.drivers')}</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-fees')">💳 ${t('admin.fees')}</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-orders')">🧾 ${t('admin.orders')}</button><button class="btn btn-secondary" onclick="App.navigate('admin-shopping')">🌍 Suuqyada Caalamiga</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-community')">◎ Maamulka Bulshada</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-users')">👥 Maamulka Akoonnada</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-fees')">💳 ${t('admin.fees')}</button>
+      <button class="btn btn-secondary" onclick="App.navigate('admin-notifications')">📢 Ogeysiisyada</button>
       <button class="btn btn-secondary" onclick="App.navigate('admin-settings')">⚙ ${t('admin.settings')}</button>
     </div>
   `;
 }
+async function renderAdminCommunity() {
+  if (!state.isAdmin) return;
+  let posts = [], comments = [];
+  try {
+    const { data, error } = await db.from('community_posts').select('*').order('created_at', { ascending: false }).limit(80);
+    if (error) throw error;
+    posts = data || [];
+    if (posts.length) {
+      const { data: rows, error: ce } = await db.from('community_comments').select('*').in('post_id', posts.map(p => p.id)).order('created_at', { ascending: false });
+      if (ce) throw ce;
+      comments = rows || [];
+    }
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  $('screen').innerHTML = `
+    <div class="page-head"><h2>Maamulka Bulshada</h2><p>Maamul qoraallada iyo faallooyinka dadka.</p></div>
+    ${posts.length ? posts.map(p => {
+      const related = comments.filter(c => c.post_id === p.id);
+      return `<div class="card admin-community-card">
+        <div class="post-head"><div class="post-avatar">${esc(initials(p.author_name || 'IG User'))}</div><div class="post-meta"><strong>${esc(p.author_name || 'IG User')}</strong><span>${fmtDate(p.created_at)}</span></div></div>
+        ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
+        ${p.image_url ? `<img class="post-image" src="${esc(p.image_url)}" alt="Post image" loading="lazy">` : ''}
+        <div class="admin-moderation-row"><span>${related.length} faallo</span><button class="btn btn-sm btn-danger" onclick="App.adminDeletePost('${p.id}')">Tirtir qoraalka</button></div>
+        ${related.map(cm => `<div class="admin-comment-row"><div><strong>${esc(cm.author_name || 'Isticmaale')}</strong><p>${esc(cm.body || '')}</p><small>${fmtDate(cm.created_at)}</small></div><button class="btn btn-sm btn-danger" onclick="App.adminDeleteComment('${cm.id}')">Tirtir</button></div>`).join('')}
+      </div>`;
+    }).join('') : emptyBox('◎','Bulsho madhan','Weli qoraallo lama soo dhigin.')}
+  `;
+}
+async function adminDeleteComment(commentId) {
+  if (!state.isAdmin || !commentId || !confirm('Ma hubtaa inaad faalladan tirtirayso?')) return;
+  showLoading();
+  try {
+    const { error } = await db.from('community_comments').delete().eq('id', commentId);
+    if (error) throw error;
+    toast('Faallada waa la tirtiray.', 'success');
+    await renderAdminCommunity();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
+}
+async function adminDeletePost(postId) {
+  if (!state.isAdmin || !postId || !confirm('Qoraalkan iyo faallooyinkiisa ma tirtiraysaa? Tallaabadan dib looma celin karo.')) return;
+  showLoading();
+  try {
+    const { error: ce } = await db.from('community_comments').delete().eq('post_id', postId);
+    if (ce) throw ce;
+    const { error: le } = await db.from('community_likes').delete().eq('post_id', postId);
+    if (le) throw le;
+    const { error } = await db.from('community_posts').delete().eq('id', postId);
+    if (error) throw error;
+    toast('Qoraalka iyo faallooyinkiisa waa la tirtiray.', 'success');
+    await renderAdminCommunity();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
+}
+async function renderAdminUsers() {
+  if (!state.isAdmin) return;
+  let users = [], restrictions = [];
+  try {
+    const [{ data, error }, { data: blockedRows, error: re }] = await Promise.all([
+      db.from('profiles').select('id,full_name,phone,role,created_at').order('created_at', { ascending: false }).limit(200),
+      db.from('account_restrictions').select('user_id,is_blocked,reason')
+    ]);
+    if (error) throw error;
+    if (re) throw re;
+    users = data || []; restrictions = blockedRows || [];
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  $('screen').innerHTML = `
+    <div class="page-head"><h2>Maamulka Akoonnada</h2><p>${users.length} isticmaalayaal · Ilaa 200 akoon ee ugu dambeeyay</p></div>
+    ${users.length ? users.map(u => {
+      const restriction = restrictions.find(x => x.user_id === u.id && x.is_blocked);
+      const isSelf = u.id === state.user.id;
+      const isAdminUser = u.role === 'admin';
+      return `<div class="card admin-user-card">
+        <div class="admin-user-top"><div><p class="card-title">${esc(u.full_name || 'Isticmaale')}</p><p class="card-sub">${esc(u.phone || 'Telefoon lama hayo')} · ${esc(u.role || 'customer')}</p><small>${fmtDate(u.created_at)}</small></div><span class="badge-pill ${restriction ? 'cancel' : 'active'}">${restriction ? 'Xanniban' : 'Firfircoon'}</span></div>
+        ${restriction?.reason ? `<p class="card-sub">Sabab: ${esc(restriction.reason)}</p>` : ''}
+        ${isSelf || isAdminUser ? '<small>Admin lama xannibi karo halkan.</small>' : `<button class="btn btn-sm ${restriction ? 'btn-success' : 'btn-danger'}" style="margin-top:10px" onclick="App.adminToggleAccountBlock('${u.id}',${restriction ? 'false' : 'true'})">${restriction ? 'Ka qaad xannibaadda' : 'Xannib / xir akoonka'}</button>`}
+      </div>`;
+    }).join('') : emptyBox('👥','Isticmaalayaal lama helin','Xogta profiles lama soo bandhigi karin.')}
+  `;
+}
+async function adminToggleAccountBlock(userId, blocked) {
+  if (!state.isAdmin || !userId || userId === state.user.id) return;
+  const promptText = blocked
+    ? 'Ma hubtaa inaad akoonkan xannibayso? Qofku mar dambe app-ka ma geli karo, sessions-kiisana waa la joojinayaa.'
+    : 'Ma hubtaa inaad xannibaadda akoonkan ka qaadayso?';
+  if (!confirm(promptText)) return;
+  showLoading();
+  try {
+    const { error } = await db.rpc('igakeen_admin_set_account_block', {
+      p_user_id: userId, p_blocked: blocked,
+      p_reason: blocked ? 'Xannibaad uu sameeyay maamulka IGA KEEN' : null
+    });
+    if (error) throw error;
+    toast(blocked ? 'Akoonka waa la xannibay.' : 'Xannibaadda waa laga qaaday.', 'success');
+    await renderAdminUsers();
+  } catch (err) { toast(friendlyError(err), 'error'); }
+  finally { showLoading(false); }
+}
+
 async function renderAdminOrders() {
   if (!state.isAdmin) return;
   let data = [];
@@ -1976,6 +2088,7 @@ window.App = {
   renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
   renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
+  renderAdminCommunity, adminDeletePost, adminDeleteComment, renderAdminUsers, adminToggleAccountBlock,
   renderAdminFees, adminFeeDecision, renderAdminSettings, saveFee,
   renderAdminNotifications, publishNotice,
   openModal, closeModal
