@@ -332,6 +332,20 @@ async function login(e) {
   } catch (err) { toast(friendlyError(err), 'error'); }
   finally { showLoading(false); }
 }
+async function googleLogin() {
+  showLoading();
+  try {
+    const { error } = await db.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: 'https://cabaasnuur.github.io/iga-keen-app/' }
+    });
+    if (error) throw error;
+  } catch (err) {
+    showLoading(false);
+    toast(friendlyError(err), 'error');
+  }
+}
+
 async function signup(e) {
   e.preventDefault();
   showLoading();
@@ -1616,7 +1630,7 @@ db.auth.onAuthStateChange(async (event, session) => {
    GLOBAL APP API (used by inline handlers)
    ========================================================= */
 window.App = {
-  toggleTheme, cycleLanguage, setLanguage, authTab, signupRole, login, signup,
+  toggleTheme, cycleLanguage, setLanguage, authTab, signupRole, login, googleLogin, signup,
   openForgot, sendReset, updatePassword, logout, navigate, render,
   startOrder, submitOrder, useLocation,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
