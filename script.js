@@ -897,8 +897,8 @@ function startOrderMap(order, isDriver) {
   if (!order?.driver_id || !['confirmed','in_progress'].includes(order.status)) return;
   const host=$('orderLiveMap'),note=$('orderMapNote');
   if(!host||!window.L){if(note)note.textContent='Khariidadda lama soo dejin. Hubi internetka.';return;}
-  const hasPickup=Number.isFinite(Number(order.pickup_latitude))&&Number.isFinite(Number(order.pickup_longitude));
-  const hasDestination=Number.isFinite(Number(order.destination_latitude))&&Number.isFinite(Number(order.destination_longitude));
+  const hasPickup=order.pickup_latitude!=null&&order.pickup_longitude!=null&&Number.isFinite(Number(order.pickup_latitude))&&Number.isFinite(Number(order.pickup_longitude));
+  const hasDestination=order.destination_latitude!=null&&order.destination_longitude!=null&&Number.isFinite(Number(order.destination_latitude))&&Number.isFinite(Number(order.destination_longitude));
   const pickup=hasPickup?[Number(order.pickup_latitude),Number(order.pickup_longitude)]:null;
   const destination=hasDestination?[Number(order.destination_latitude),Number(order.destination_longitude)]:null;
   const fallback=pickup||destination||[6.0,47.0];
