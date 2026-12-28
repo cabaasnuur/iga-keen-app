@@ -2051,12 +2051,13 @@ async function adminDeleteNote(id) {
   finally { showLoading(false); }
 }
 async function adminDeleteNotice(id) {
-  if (!state.isAdmin || !id || !confirm('Ma tirtiraysaa ogeysiiskan hore? Ogeysiiskaas wuu ka bixi doonaa bogagga isticmaalayaasha.')) return;
+  if (!state.isAdmin || !id || !confirm('Ma tirtiraysaa ogeysiiskan? Waxaa laga tirtirayaa liiska ogeysiisyada iyo sanduuqyada ogeysiiska ee isticmaalayaasha.')) return;
   showLoading();
   try {
-    const { error } = await db.from('app_notices').delete().eq('id',id);
+    const { data, error } = await db.rpc('igakeen_admin_delete_notice', { p_notice_id: id });
     if (error) throw error;
-    toast('Ogeysiiska waa la tirtiray.','success');
+    if (!data) throw new Error('Ogeysiiska lama helin ama hore ayaa loo tirtiray.');
+    toast('Ogeysiiska iyo nuqulladiisii isticmaalayaasha waa la tirtiray.','success');
     await renderAdminNotifications();
   } catch (err) { toast(friendlyError(err),'error'); }
   finally { showLoading(false); }
