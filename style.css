@@ -766,3 +766,22 @@ img { max-width: 100%; display: block; }
 .post-comment-action{display:inline-flex;align-items:center;gap:7px}
 .post-comment-icon{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .post-comment-action strong{font-size:11px;font-weight:850}
+
+/* ---------- Clearer live route map ---------- */
+.live-map{height:320px;min-height:280px;border:1px solid var(--line);border-radius:22px;background:#e9edf0;box-shadow:0 12px 28px rgba(20,25,35,.10)}
+.live-map .leaflet-control-zoom{border:0!important;box-shadow:0 4px 14px rgba(0,0,0,.16)!important;border-radius:12px!important;overflow:hidden}
+.live-map .leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;border:0!important;color:#24242a!important}
+.live-map .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.82)!important}
+.iga-map-pin-wrap{background:transparent;border:0}
+.iga-map-pin{width:34px;height:34px;display:grid;place-items:center;border:3px solid #fff;border-radius:50% 50% 50% 7px;transform:rotate(-45deg);box-shadow:0 4px 13px rgba(0,0,0,.28);color:#fff;font-size:12px;font-weight:900}
+.iga-map-pin span{transform:rotate(45deg)}
+.iga-map-pin.pickup{background:#27272f}.iga-map-pin.destination{background:#777780}.iga-map-pin.driver{background:#176b72}.iga-map-pin.customer{background:#d64d61}
+.live-map .leaflet-popup-content-wrapper{border-radius:12px;font-family:Inter,sans-serif;font-size:12px;font-weight:700}
+.direct-chat-screen{height:min(66dvh,680px);min-height:420px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--shadow-sm)}
+.direct-chat-screen .chat-head{flex:0 0 auto;padding:13px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.direct-chat-person{min-width:0;flex:1}.direct-chat-person .card-title{margin:0}.direct-chat-status{color:#27875f;font-size:11px}
+.direct-chat-screen .chat-body{flex:1;min-height:0;overflow-y:auto;padding:14px;background:var(--bg)}
+.direct-chat-screen .chat-input-row{flex:0 0 auto;display:flex;align-items:flex-end;gap:9px;padding:11px;border-top:1px solid var(--line);background:var(--card)}
+.direct-chat-screen .chat-input-row textarea{min-height:42px;max-height:110px;resize:vertical;border:1px solid var(--line);border-radius:15px;padding:11px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;flex:1;min-width:0}
+.direct-chat-screen .send-btn{width:43px;height:43px;flex:0 0 43px;border-radius:14px;background:#25252c;color:#fff;font-size:18px}
+.direct-chat-screen .send-btn:disabled{opacity:.5}
