@@ -1419,7 +1419,7 @@ async function renderAccount() {
     ? `<div class="card staff-status-card">
         <p class="card-title">Codsiga Shaqaalaha</p>
         <p class="card-sub">Qaybta: ${esc(serviceInfo(state.driver.service_type)[1])}</p>
-        <p class="card-sub" style="margin-top:6px">${state.driver.approval_status === 'approved' ? '✓ Waa lagu aqbalay. Waxaad hadda heli kartaa qaybta shaqaalaha.' : state.driver.approval_status === 'rejected' ? 'Codsiga waa la diiday. La xiriir maamulka si dib loogu eego.' : 'Codsigaaga waa la diray. Sug inta maamulka IGA KEEN uu ka go’aan gaarayo.'}</p>
+        <p class="card-sub" style="margin-top:6px">${state.driver.approval_status === 'approved' ? '✓ Waa lagu aqbalay. Waxaad hadda heli kartaa qaybta shaqaalaha.' : state.driver.approval_status === 'suspended' ? 'Shaqadaada waxaa si ku-meel-gaar ah u hakiyay maamulka. Ma qaadan kartid dalabyo cusub.' : state.driver.approval_status === 'rejected' ? 'Codsiga waa la diiday. La xiriir maamulka si dib loogu eego.' : 'Codsigaaga waa la diray. Sug inta maamulka IGA KEEN uu ka go’aan gaarayo.'}</p>
         ${state.driver.approval_status === 'approved' ? '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="App.navigate(\'orders\')">Fur dalabyada shaqada</button>' : '<button class="btn btn-secondary btn-block" style="margin-top:12px" onclick="App.refreshStaffStatus()">Hubi xaaladda codsiga</button>'}
       </div>`
     : `<div class="card staff-join-card">
@@ -1656,7 +1656,7 @@ async function adminDriverDecision(driverId, status) {
   try {
     const { error } = await db.rpc('igakeen_admin_set_driver_approval', { p_driver_id: driverId, p_status: status });
     if (error) throw error;
-    toast(status === 'approved' ? 'Darawalka waa la ansixiyay.' : 'Darawalka waa la diiday.', 'success');
+    toast(status === 'approved' ? 'Darawalka waa la ansixiyay / dib loo hawlgeliyay.' : status === 'suspended' ? 'Darawalka shaqada waa laga hakiyay.' : status === 'pending' ? 'Codsiga darawalka dib ayaa loo furay.' : 'Darawalka waa la diiday.', 'success');
     renderAdminDrivers();
   } catch (err) { toast(friendlyError(err), 'error'); }
   finally { showLoading(false); }
