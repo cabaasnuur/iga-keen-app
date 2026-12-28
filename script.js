@@ -477,7 +477,7 @@ async function handleSession(session) {
   try {
     const { data: blocked, error: blockCheckError } = await db.rpc('igakeen_is_account_blocked');
     if (!blockCheckError && blocked === true) {
-      await db.auth.signOut();
+      db.auth.signOut().catch(err => console.warn('Blocked account sign-out failed:', err));
       toast('Akoontigaan waxaa xannibay maamulka IGA KEEN.', 'error');
       return;
     }
