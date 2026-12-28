@@ -400,6 +400,7 @@ async function signup(e) {
       email: $('signupEmail').value.trim(),
       password: $('signupPassword').value,
       options: {
+        emailRedirectTo: 'https://cabaasnuur.github.io/iga-keen-app/',
         data: {
           full_name: $('signupName').value.trim(),
           phone: $('signupPhone').value.trim(),
