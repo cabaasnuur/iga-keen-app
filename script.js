@@ -617,28 +617,23 @@ async function render() {
 async function renderCustomerHome() {
   const uid = state.user?.id;
   if (!uid) return;
-
   const { data: orders } = await db.from('orders').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(3);
   const { data: notices } = await db.from('app_notices').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(3);
   const services = ['taxi', 'bajaaj', 'delivery', 'safar'];
-
+  const serviceCards = services.map(s => {
+    const info = serviceInfo(s);
+    return '<button class="service-card home-service-card home-service-' + s + '" onclick="App.startOrder(\'' + s + '\')"><div class="home-service-top"><div class="service-ico">' + info[0] + '</div><span class="home-service-arrow">↗</span></div><strong>' + esc(info[1]) + '</strong><span>' + esc(info[2]) + '</span><small>Dalbo hadda</small></button>';
+  }).join('');
+  const noticeHtml = notices?.length ? '<section class="home-notice-card"><div class="home-notice-icon">⌁</div><div class="home-notice-copy"><strong>' + esc(notices[0].title || 'Ogeysiis') + '</strong><p>' + esc(notices[0].body || '') + '</p></div><span class="home-notice-dot"></span></section>' : '';
   $('screen').innerHTML = `
-    ${notices?.length ? `<section class="home-notice-card">
-      <div class="home-notice-icon">⌁</div>
-      <div class="home-notice-copy">
-        <strong>${esc(notices[0].title || 'Ogeysiis')}</strong>
-        <p>${esc(notices[0].body || '')}</p>
-      </div>
-      <span class="home-notice-dot"></span>
-    </section>` : ''}
-
-    <div class="home-section-heading home-recent-heading">
-      <div><span class="home-section-kicker">DALABYADAADA</span><h3>${t('home.recent')}</h3></div>
-      <button class="home-view-all" onclick="App.navigate('orders')">${t('home.viewAll')} <span>→</span></button>
+    ${noticeHtml}
+    <div class="home-section-heading"><div><span class="home-section-kicker">ADEEGYADA IGA KEEN</span><h3>Dooro adeeggaaga</h3></div><span class="home-section-count">05 <span>adeeg</span></span></div>
+    <div class="service-grid home-premium-services">
+      ${serviceCards}
+      <button class="service-card home-service-card home-service-global" onclick="App.startOrder('global-shopping')"><div class="home-service-top"><div class="service-ico">🌍</div><span class="home-service-arrow">↗</span></div><strong>Suuqyada Caalamiga</strong><span>Link-ga alaabta soo geli; IGA KEEN ayaa kuu soo iibinaya oo kuu keenaya.</span><small>Dalbo alaab</small></button>
     </div>
-    <div class="home-recent-list">
-      ${orders?.length ? orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Dalabkaaga ugu horreeya halkan ayuu ka soo muuqan doonaa.')}
-    </div>
+    <div class="home-section-heading home-recent-heading"><div><span class="home-section-kicker">DALABYADAADA</span><h3>${t('home.recent')}</h3></div><button class="home-view-all" onclick="App.navigate('orders')">${t('home.viewAll')} <span>→</span></button></div>
+    <div class="home-recent-list">${orders?.length ? orders.map(orderCard).join('') : emptyBox('🧾', t('common.empty'), 'Dalabkaaga ugu horreeya halkan ayuu ka soo muuqan doonaa.')}</div>
   `;
 }
 function orderCard(o) {
