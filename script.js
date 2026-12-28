@@ -101,7 +101,7 @@ const I18N = {
     'community.writeComment': 'Qor faallo...', 'community.noPosts': 'Weli wax post ah ma jiraan.', 'notif.title': 'Ogeysiisyada',
     'notif.markAll': 'Calaamadee dhammaan', 'account.profile': 'Akoonka', 'account.edit': 'Wax ka beddel', 'account.logout': 'Ka bax',
     'account.language': 'Luqadda', 'account.theme': 'Muuqaalka', 'account.light': 'Iftiin', 'account.dark': 'Mugdi',
-    'account.saved': 'Waa la kaydiyay', 'auth.resetTitle': 'Dib u dejinta password', 'auth.resetSend': 'Dir linkiga',
+    'account.saved': 'Waa la kaydiyay', 'social.followersTitle': 'Dadka ku raacsan', 'social.followingTitle': 'Dadka aad raacdo', 'social.noFollowers': 'Weli qofna kuma raacsana.', 'social.noFollowing': 'Weli qofna ma raacdid.', 'social.mutual': 'Waad is raacdaan', 'social.followBack': 'Dib u raac', 'social.followingRemove': 'Waad raacdaa · Ka noqo', 'social.openProfile': 'Fur bogga qofkan', 'auth.resetTitle': 'Dib u dejinta password', 'auth.resetSend': 'Dir linkiga',
     'auth.newPassword': 'Password cusub', 'auth.updatePassword': 'Cusboonaysii password', 'auth.checkEmail': 'Hubi emailkaaga si aad u xaqiijiso akoonka.',
     'auth.welcome': 'Ku soo dhawoow', 'error.generic': 'Dalabka lama dhammaystirin. Fadlan mar kale isku day.',
     'error.network': 'Internet connection-ka waa go\'an yahay.', 'error.auth': 'Email ama password khaldan.',
@@ -153,7 +153,7 @@ const I18N = {
     'community.post': 'Post', 'community.like': 'Like', 'community.comment': 'Comment', 'community.writeComment': 'Write a comment...',
     'community.noPosts': 'No posts yet.', 'notif.title': 'Notifications', 'notif.markAll': 'Mark all read',
     'account.profile': 'Account', 'account.edit': 'Edit profile', 'account.logout': 'Log out', 'account.language': 'Language',
-    'account.theme': 'Theme', 'account.light': 'Light', 'account.dark': 'Dark', 'account.saved': 'Saved',
+    'account.theme': 'Theme', 'account.light': 'Light', 'account.dark': 'Dark', 'account.saved': 'Saved', 'social.followersTitle': 'Followers', 'social.followingTitle': 'Following', 'social.noFollowers': 'No one follows you yet.', 'social.noFollowing': 'You are not following anyone yet.', 'social.mutual': 'You follow each other', 'social.followBack': 'Follow back', 'social.followingRemove': 'Following · Unfollow', 'social.openProfile': 'Open this profile',
     'auth.resetTitle': 'Reset password', 'auth.resetSend': 'Send reset link', 'auth.newPassword': 'New password',
     'auth.updatePassword': 'Update password', 'auth.checkEmail': 'Check your email to confirm your account.',
     'auth.welcome': 'Welcome', 'error.generic': 'Request could not be completed. Please try again.',
@@ -202,7 +202,7 @@ const I18N = {
     'community.newPost': 'إنشاء منشور', 'community.post': 'نشر', 'community.like': 'إعجاب', 'community.comment': 'تعليق',
     'community.writeComment': 'اكتب تعليقاً...', 'community.noPosts': 'لا توجد منشورات بعد.', 'notif.title': 'الإشعارات',
     'notif.markAll': 'تحديد الكل كمقروء', 'account.profile': 'الحساب', 'account.edit': 'تعديل الملف', 'account.logout': 'تسجيل الخروج',
-    'account.language': 'اللغة', 'account.theme': 'المظهر', 'account.light': 'فاتح', 'account.dark': 'داكن', 'account.saved': 'تم الحفظ',
+    'account.language': 'اللغة', 'account.theme': 'المظهر', 'account.light': 'فاتح', 'account.dark': 'داكن', 'account.saved': 'تم الحفظ', 'social.followersTitle': 'المتابعون', 'social.followingTitle': 'الحسابات التي تتابعها', 'social.noFollowers': 'لا يتابعك أحد حتى الآن.', 'social.noFollowing': 'لا تتابع أي شخص حتى الآن.', 'social.mutual': 'يتابع كل منكما الآخر', 'social.followBack': 'متابعة بالمثل', 'social.followingRemove': 'تتابعه · إلغاء المتابعة', 'social.openProfile': 'فتح الملف الشخصي',
     'auth.resetTitle': 'إعادة تعيين كلمة المرور', 'auth.resetSend': 'إرسال الرابط', 'auth.newPassword': 'كلمة مرور جديدة',
     'auth.updatePassword': 'تحديث كلمة المرور', 'auth.checkEmail': 'تحقق من بريدك لتأكيد الحساب.', 'auth.welcome': 'مرحباً',
     'error.generic': 'تعذر إكمال الطلب. يرجى المحاولة مرة أخرى.', 'error.network': 'أنت غير متصل بالإنترنت.',
@@ -352,7 +352,7 @@ function applyLanguage() {
     const k = el.dataset.i18n;
     if (I18N[state.lang][k]) el.textContent = I18N[state.lang][k];
   });
-  if (state.user) render();
+  if (state.user) { render(); if (state.profileListMode === 'followers') openFollowers(); else if (state.profileListMode === 'following') openFollowing(); }
 }
 function cycleLanguage() {
   const order = ['so', 'en', 'ar'];
@@ -1424,15 +1424,15 @@ async function openFollowers(){
   const {data:rels,error}=await db.from('community_follows').select('follower_id').eq('following_id',state.user.id).order('created_at',{ascending:false});
   if(error)throw error;
   const ids=[...new Set((rels||[]).map(x=>x.follower_id).filter(id=>id&&id!==state.user.id))];
-  if(!ids.length){openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">Weli qofna kuma follow-gareyn.</div>');return;}
+  if(!ids.length){openModal('<div class="modal-head"><h3>'+t('social.followersTitle')+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">'+t('social.noFollowers')+'</div>');return;}
   const [{data:profiles,error:pe},{data:mine,error:me}]=await Promise.all([
-   db.from('profile_public').select('user_id,display_name,avatar_url').in('user_id',ids),
+   db.rpc('igakeen_get_public_profiles',{p_user_ids:ids}),
    db.from('community_follows').select('following_id').eq('follower_id',state.user.id).in('following_id',ids)
   ]);
   if(pe)throw pe;if(me)throw me;
-  const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
+  const map=new Map((profiles||[]).map(p=>[p.id,p]));
   const following=new Set((mine||[]).map(x=>x.following_id));
-  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Waad is follow-gareysaan':'Follow back')+'</button></div>';}).join('')+'</div>');
+  openModal('<div class="modal-head"><h3>'+t('social.followersTitle')+' · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.full_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="'+t('social.openProfile')+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?t('social.mutual'):t('social.followBack'))+'</button></div>';}).join('')+'</div>');
  }catch(err){toast(friendlyError(err),'error');}
 }
 async function openFollowing(){
@@ -1442,15 +1442,15 @@ async function openFollowing(){
   const {data:rels,error}=await db.from('community_follows').select('following_id').eq('follower_id',state.user.id).order('created_at',{ascending:false});
   if(error)throw error;
   const ids=[...new Set((rels||[]).map(x=>x.following_id).filter(id=>id&&id!==state.user.id))];
-  if(!ids.length){openModal('<div class="modal-head"><h3>Dadka aad follow-gareysay</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">Weli qofna ma aadan follow-gareyn.</div>');return;}
+  if(!ids.length){openModal('<div class="modal-head"><h3>'+t('social.followingTitle')+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">'+t('social.noFollowing')+'</div>');return;}
   const [{data:profiles,error:pe},{data:theirs,error:te}]=await Promise.all([
-   db.from('profile_public').select('user_id,display_name,avatar_url').in('user_id',ids),
+   db.rpc('igakeen_get_public_profiles',{p_user_ids:ids}),
    db.from('community_follows').select('follower_id').eq('following_id',state.user.id).in('follower_id',ids)
   ]);
   if(pe)throw pe;if(te)throw te;
-  const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
+  const map=new Map((profiles||[]).map(p=>[p.id,p]));
   const followers=new Set((theirs||[]).map(x=>x.follower_id));
-  openModal('<div class="modal-head"><h3>Dadka aad follow-gareysay · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),mutual=followers.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm btn-secondary" onclick="App.toggleFollow(\''+id+'\')">'+(mutual?'Waad is follow-gareysaan':'Following · Ka noqo')+'</button></div>';}).join('')+'</div>');
+  openModal('<div class="modal-head"><h3>'+t('social.followingTitle')+' · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.full_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),mutual=followers.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="'+t('social.openProfile')+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm btn-secondary" onclick="App.toggleFollow(\''+id+'\')">'+(mutual?t('social.mutual'):t('social.followingRemove'))+'</button></div>';}).join('')+'</div>');
  }catch(err){toast(friendlyError(err),'error');}
 }
 function openNewPost() {
