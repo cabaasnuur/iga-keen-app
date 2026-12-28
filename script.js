@@ -739,50 +739,91 @@ async function renderAdminGlobalShopping() {
     (rows.length ? rows.map(r => '<article class="card" style="display:grid;gap:8px;margin-bottom:10px"><strong>' + esc(r.product_name || 'Alaab la dalbaday') + ' · ' + esc(r.status) + '</strong><a href="' + esc(r.product_url) + '" target="_blank" rel="noopener noreferrer">Fur link-ga alaabta ↗</a><span class="card-sub">Macmiil: ' + esc(r.customer_name) + ' · ' + esc(r.customer_phone) + '</span><span class="card-sub">Tiro: ' + r.quantity + ' · Magaalo: ' + esc(r.destination_city) + '</span>' + (r.notes ? '<p>' + esc(r.notes) + '</p>' : '') + '<small>' + fmtDate(r.created_at) + '</small></article>').join('') : emptyBox('🌍', 'Weli dalab ma jiro', 'Dalabyada cusub halkan ayay ka soo muuqan doonaan.'));
 }
 async function renderCreateOrder() {
-  const s = state.orderService;
-  const [ico, title] = serviceInfo(s);
-  const { data: fee } = await db.from('service_fees').select('*').eq('service_type', s).maybeSingle();
-  const isSafar = s === 'safar';
-  const isDelivery = s === 'delivery';
-  $('screen').innerHTML = `
+  const service=state.orderService,[ico,title]=serviceInfo(service);
+  const {data:fee}=await db.from('service_fees').select('*').eq('service_type',service).maybeSingle();
+  const isSafar=service==='safar',isDelivery=service==='delivery';
+  $('screen').innerHTML=`
     <button class="link-btn" style="text-align:left;padding:0;margin-bottom:12px" onclick="App.navigate('home')">← ${t('common.back')}</button>
-    <div class="page-head"><h2>${ico} ${esc(title)}</h2><p>${esc(serviceInfo(s)[2])}</p></div>
-    <form id="orderForm" class="card" onsubmit="App.submitOrder(event)" style="display:grid;gap:14px">
-      <label class="field"><span>${isSafar ? t('order.departure') : t('order.pickup')}</span>
-        <input id="pickupAddress" required placeholder="Cinwaanka goobta" />
-      </label>
-      <label class="field"><span>${t('order.destination')}</span><input id="destinationAddress" required placeholder="Cinwaanka goobta" /></label>
-      <div class="card" style="padding:12px;background:var(--bg);box-shadow:none">
-        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
-          <span style="font-size:12px;color:var(--text-2)" id="locStatus">${t('location.manual')}</span>
-          <button type="button" class="btn btn-sm btn-secondary" onclick="App.useLocation()">📍 ${t('location.current')}</button>
-        </div>
+    <div class="page-head"><h2>${ico} ${esc(title)}</h2><p>${esc(serviceInfo(service)[2])}</p></div>
+    <form id="orderForm" class="card iga-order-form" onsubmit="App.submitOrder(event)" style="display:grid;gap:14px">
+      <div class="iga-location-head"><strong>Dooro goobaha safarka</strong><span>Habka Uber</span></div>
+      <div class="iga-location-fields">
+        <label class="field"><span>🟢 ${isSafar?'Meesha laga baxayo':t('order.pickup')}</span><input id="pickupAddress" required placeholder="Dooro goobta khariidadda" readonly /></label>
+        <label class="field"><span>🔴 ${t('order.destination')}</span><input id="destinationAddress" required placeholder="Dooro meesha loo socdo" readonly /></label>
       </div>
-      <input type="hidden" id="pickupLat" /><input type="hidden" id="pickupLng" />
-      <input type="hidden" id="destLat" /><input type="hidden" id="destLng" />
-      ${isDelivery ? `<label class="field"><span>${t('order.receiver')}</span><input id="receiver" placeholder="Magaca iyo telefoonka qaataha" /></label>` : ''}
-      <label class="field"><span>${t('order.phone')}</span><input id="orderPhone" type="tel" required value="${esc(state.profile?.phone || '')}" placeholder="+252..." /></label>
-      ${!isDelivery ? `<label class="field"><span>${t('order.passengers')}</span><input id="passengers" type="number" min="1" max="20" value="1" /></label>` : ''}
-      ${isSafar ? `<label class="field"><span>${t('order.scheduled')}</span><input id="scheduledAt" type="datetime-local" /></label>` : ''}
+      <div class="iga-map-select-tools">
+        <button type="button" id="pickPickupBtn" class="btn btn-sm btn-primary" onclick="App.setOrderLocationMode('pickup')">🟢 Goobta qaadista</button>
+        <button type="button" id="pickDestinationBtn" class="btn btn-sm btn-secondary" onclick="App.setOrderLocationMode('destination')">🔴 Meesha loo socdo</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="App.useLocation()">◎ Meeshayga hadda</button>
+      </div>
+      <div id="orderLocationMap" class="iga-order-location-map"></div>
+      <p id="orderLocationStatus" class="iga-location-status">Khariidadda ku taabo si aad u doorato goobta qaadista.</p>
+      <input type="hidden" id="pickupLat"><input type="hidden" id="pickupLng">
+      <input type="hidden" id="destLat"><input type="hidden" id="destLng">
+      ${isDelivery?'<label class="field"><span>'+t('order.receiver')+'</span><input id="receiver" placeholder="Magaca iyo telefoonka qaataha"></label>':''}
+      <label class="field"><span>${t('order.phone')}</span><input id="orderPhone" type="tel" required value="${esc(state.profile?.phone||'')}" placeholder="+252..."></label>
+      ${!isDelivery?'<label class="field"><span>'+t('order.passengers')+'</span><input id="passengers" type="number" min="1" max="20" value="1"></label>':''}
+      ${isSafar?'<label class="field"><span>'+t('order.scheduled')+'</span><input id="scheduledAt" type="datetime-local"></label>':''}
       <label class="field"><span>${t('order.notes')}</span><textarea id="orderNotes" placeholder="Faahfaahin dheeraad ah..."></textarea></label>
-      ${fee ? `<div class="badge-pill" style="align-self:start">${t('order.feeRequired')}: ${fmtMoney(fee.customer_fee, fee.currency)}</div>` : ''}
+      ${fee?'<div class="badge-pill" style="align-self:start">'+t('order.feeRequired')+': '+fmtMoney(fee.customer_fee,fee.currency)+'</div>':''}
       <button class="btn btn-primary btn-block" type="submit">${t('order.submit')}</button>
-    </form>
-  `;
+    </form>`;
+  initOrderLocationPicker();
 }
-function useLocation() {
-  const st = $('locStatus');
-  if (!navigator.geolocation) { st.textContent = t('location.denied'); return; }
-  st.textContent = t('location.locating');
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      $('pickupLat').value = pos.coords.latitude;
-      $('pickupLng').value = pos.coords.longitude;
-      st.textContent = `✅ ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-    },
-    () => { st.textContent = t('location.denied'); toast(t('location.denied'), 'error'); },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-  );
+function setOrderLocationMode(mode){
+  state.orderLocationMode=mode;
+  const p=$('pickPickupBtn'),d=$('pickDestinationBtn');
+  if(p)p.className='btn btn-sm '+(mode==='pickup'?'btn-primary':'btn-secondary');
+  if(d)d.className='btn btn-sm '+(mode==='destination'?'btn-primary':'btn-secondary');
+  const st=$('orderLocationStatus');if(st)st.textContent=mode==='pickup'?'Hadda khariidadda ku taabo meesha laga qaadayo.':'Hadda khariidadda ku taabo meesha loo socdo.';
+}
+function initOrderLocationPicker(){
+  const host=$('orderLocationMap');if(!host||!window.L){const st=$('orderLocationStatus');if(st)st.textContent='Khariidadda lama soo dejin. Cinwaanka dib u fur.';return;}
+  if(state.orderPickerMap){state.orderPickerMap.remove();state.orderPickerMap=null;}
+  const map=L.map(host,{zoomControl:false}).setView([6.0,47.0],12);state.orderPickerMap=map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  state.orderPickerMarkers={pickup:null,destination:null};
+  const draw=(mode,lat,lng,label)=>{
+    const color=mode==='pickup'?'#15966b':'#dc4d61';
+    const icon=L.divIcon({className:'iga-map-pin-wrap',html:'<div class="iga-map-pin '+(mode==='pickup'?'pickup':'customer')+'"><span>'+(mode==='pickup'?'A':'B')+'</span></div>',iconSize:[38,46],iconAnchor:[19,42]});
+    const old=state.orderPickerMarkers[mode];if(old)map.removeLayer(old);
+    state.orderPickerMarkers[mode]=L.marker([lat,lng],{icon,draggable:true}).addTo(map).bindPopup(label|| (mode==='pickup'?'Goobta qaadista':'Meesha loo socdo')).openPopup();
+    state.orderPickerMarkers[mode].on('dragend',e=>{const p=e.target.getLatLng();setOrderLocation(mode,p.lat,p.lng);});
+  };
+  state.drawOrderLocation=draw;
+  map.on('click',e=>setOrderLocation(state.orderLocationMode||'pickup',e.latlng.lat,e.latlng.lng));
+  setTimeout(()=>map.invalidateSize(),180);
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{
+    if(state.orderPickerMap!==map)return;
+    map.setView([pos.coords.latitude,pos.coords.longitude],15);
+    setOrderLocation('pickup',pos.coords.latitude,pos.coords.longitude,true);
+  },()=>{}, {enableHighAccuracy:true,timeout:9000,maximumAge:60000});
+}
+async function setOrderLocation(mode,lat,lng,silent){
+  const latEl=$(mode==='pickup'?'pickupLat':'destLat'),lngEl=$(mode==='pickup'?'pickupLng':'destLng');
+  if(!latEl||!lngEl)return;
+  latEl.value=lat;lngEl.value=lng;
+  state.drawOrderLocation?.(mode,lat,lng);
+  const status=$('orderLocationStatus');if(status)status.textContent=(mode==='pickup'?'Goobta qaadista':'Meesha loo socdo')+' waa la calaamadeeyay. Cinwaanka ayaa la raadinayaa...';
+  const input=$(mode==='pickup'?'pickupAddress':'destinationAddress');
+  try{
+    const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&zoom=18&addressdetails=1');
+    if(res.ok){const data=await res.json();if(input)input.value=data.name||data.display_name?.split(',').slice(0,3).join(', ')||lat.toFixed(5)+', '+lng.toFixed(5);}
+    else if(input)input.value=lat.toFixed(5)+', '+lng.toFixed(5);
+  }catch(_){if(input)input.value=lat.toFixed(5)+', '+lng.toFixed(5);}
+  if(status)status.textContent=(mode==='pickup'?'🟢 Goobta qaadista':'🔴 Meesha loo socdo')+' waa la doortay.';
+  if(!silent&&state.orderPickerMap){const other=mode==='pickup'?'destination':'pickup';const m=state.orderPickerMarkers?.[other];if(m){const group=L.featureGroup([state.orderPickerMarkers.pickup,state.orderPickerMarkers.destination].filter(Boolean));state.orderPickerMap.fitBounds(group.getBounds().pad(.25));}}
+}
+function useLocation(){
+  const st=$('orderLocationStatus')||$('locStatus');
+  if(!navigator.geolocation){if(st)st.textContent=t('location.denied');return;}
+  if(st)st.textContent='GPS-kaaga ayaa la raadinayaa...';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:lat,longitude:lng}=pos.coords;
+    setOrderLocation('pickup',lat,lng,true);
+    if(state.orderPickerMap)state.orderPickerMap.setView([lat,lng],16);
+  },()=>{if(st)st.textContent=t('location.denied');toast(t('location.denied'),'error');},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 }
 async function submitOrder(e) {
   e.preventDefault();
@@ -2231,7 +2272,7 @@ db.auth.onAuthStateChange(async (event, session) => {
 window.App = {
   toggleTheme, cycleLanguage, setLanguage, authTab, signupRole, login, googleLogin, signup,
   openForgot, sendReset, openUpdatePassword, updatePassword, logout, navigate, render,
-  startOrder, submitOrder, useLocation, submitGlobalShopping,
+  startOrder, submitOrder, useLocation, setOrderLocationMode, submitGlobalShopping,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, openNotification, markAllRead,
