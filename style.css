@@ -644,3 +644,22 @@ img { max-width: 100%; display: block; }
 
 /* Keep the IGA KEEN brand in the app header; hide the personal welcome line. */
 #headerGreeting{display:none!important}
+
+
+/* ---------- GLASS HEADER ---------- */
+.app-header{
+  background:color-mix(in srgb,var(--bg-elevated) 62%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  border-bottom:1px solid color-mix(in srgb,var(--text) 9%,transparent);
+  box-shadow:0 8px 24px rgba(20,20,25,.055),inset 0 1px 0 rgba(255,255,255,.38);
+}
+.app-header .logo-mark.small{
+  border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 5px 14px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.18);
+}
+[data-theme="dark"] .app-header{
+  background:rgba(18,18,22,.66);
+  border-bottom-color:rgba(255,255,255,.1);
+  box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);
+}
