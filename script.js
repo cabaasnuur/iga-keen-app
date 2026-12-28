@@ -256,6 +256,46 @@ function statusPill(status) {
   const [cls, label] = map[status] || ['done', status || '—'];
   return `<span class="badge-pill ${cls}">${esc(label)}</span>`;
 }
+function orderTimeline(o) {
+  const steps = [
+    ['new', 'Dalab cusub', 'New order'],
+    ['contacted', 'La xiriiray', 'Contacted'],
+    ['confirmed', 'Darawal aqbalay', 'Driver accepted'],
+    ['in_progress', 'Socdaal socda', 'In progress'],
+    ['completed', 'La dhammeeyay', 'Completed']
+  ];
+  if (o.status === 'cancelled') {
+    return `<div class="card" style="border-color:var(--danger);margin-top:12px">
+      <p class="card-title" style="color:var(--danger)">Dalabkan waa la joojiyay</p>
+      <p class="card-sub">Xaaladdii ugu dambaysay: ${fmtDate(o.updated_at || o.created_at)}</p>
+    </div>`;
+  }
+  const current = Math.max(0, steps.findIndex(([key]) => key === o.status));
+  return `<div class="card order-progress" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px">
+      <p class="card-title" style="margin:0">Socodka dalabka</p>
+      <span class="card-sub" style="font-size:11px">LIVE STATUS</span>
+    </div>
+    <div style="display:grid;gap:0">
+      ${steps.map(([key, so, en], index) => {
+        const done = index <= current;
+        const active = index === current;
+        const label = state.lang === 'en' ? en : so;
+        return `<div style="display:flex;gap:12px;min-height:46px">
+          <div style="width:22px;display:flex;flex-direction:column;align-items:center;flex-shrink:0">
+            <span style="width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:${done ? 'var(--text)' : 'var(--surface-2, #e8e8e8)'};color:${done ? 'var(--bg)' : 'var(--muted)'};font-size:10px;font-weight:800">${done ? '✓' : index + 1}</span>
+            ${index < steps.length - 1 ? `<span style="width:2px;flex:1;min-height:24px;background:${index < current ? 'var(--text)' : 'var(--border)'}"></span>` : ''}
+          </div>
+          <div style="padding:0 0 13px;min-width:0">
+            <p style="margin:0;font-size:13px;font-weight:${active ? '800' : '600'};color:${done ? 'var(--text)' : 'var(--muted)'}">${esc(label)} ${active ? '<span class="badge-pill active" style="margin-left:5px">Hadda</span>' : ''}</p>
+            ${active ? `<p class="card-sub" style="font-size:11px;margin-top:3px">Cusboonaysiintii ugu dambaysay: ${fmtDate(o.updated_at || o.created_at)}</p>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
 function serviceInfo(s) {
   const map = {
     taxi: ['🚕', t('service.taxi'), t('service.taxi.desc')],
@@ -789,6 +829,7 @@ async function renderOrderDetail(id) {
       <p class="card-sub">🕒 ${fmtDate(o.created_at)}</p>
       ${o.scheduled_at ? `<p class="card-sub">📅 ${fmtDate(o.scheduled_at)}</p>` : ''}
     </div>
+    ${orderTimeline(o)}
     <div class="card">
       <p class="card-title">${t('driver.feeStatus')}</p>
       <p class="card-sub">${feeStatus === 'confirmed' ? '✅ ' + t('order.feeConfirmed') : feeStatus === 'submitted' ? '⏳ ' + t('order.feeSubmitted') : '💰 ' + t('order.feeRequired') + ': ' + fmtMoney(o.provider_fee, o.currency)}</p>
