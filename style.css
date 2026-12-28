@@ -640,3 +640,7 @@ img { max-width: 100%; display: block; }
 [dir="rtl"] .home-section-heading{flex-direction:row-reverse}
 [dir="rtl"] .home-notice-card{flex-direction:row-reverse}
 [dir="rtl"] .home-trust-strip{flex-direction:row-reverse}
+
+
+/* Keep the IGA KEEN brand in the app header; hide the personal welcome line. */
+#headerGreeting{display:none!important}
