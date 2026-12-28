@@ -513,13 +513,23 @@ async function loadDriver() {
    ========================================================= */
 function buildNav() {
   const nav = $('bottomNav');
+  const icons = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+    orders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 2h2v15H4V6h2z"/><path d="M9 4V2h6v2M8 11h8M8 15h8"/></svg>',
+    community: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 11a3 3 0 1 0 0-6M17 14h1a3 3 0 0 1 3 3v3"/></svg>',
+    notifications: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>',
+    account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    drivers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18l-2-7a2 2 0 0 0-2-1H7a2 2 0 0 0-2 1zM5 16v3h3v-3M16 16v3h3v-3M7 12h10"/></svg>',
+    fees: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg>'
+  };
   const items = state.role === 'admin'
-    ? [['home', '▦', t('nav.dashboard')], ['admin-orders', '🧾', t('nav.orders')], ['admin-drivers', '🚕', t('nav.drivers')], ['admin-fees', '💳', t('nav.fees')], ['admin-settings', '⚙', t('nav.settings')]]
+    ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-fees', 'fees', t('nav.fees')], ['admin-settings', 'settings', t('nav.settings')]]
     : state.role === 'driver'
-      ? [['home', '▦', t('nav.home')], ['orders', '🧾', t('nav.orders')], ['chat-list', '💬', t('nav.chat')], ['notifications', '🔔', t('nav.notifications')], ['account', '◉', t('nav.account')]]
-      : [['home', '▦', t('nav.home')], ['orders', '🧾', t('nav.orders')], ['community', '◎', t('nav.community')], ['notifications', '🔔', t('nav.notifications')], ['account', '◉', t('nav.account')]];
-  nav.innerHTML = items.map(([id, ico, label]) =>
-    `<button class="nav-item ${state.screen === id ? 'active' : ''}" onclick="App.navigate('${id}')"><span class="nav-ico">${ico}</span><span>${esc(label)}</span></button>`
+      ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['chat-list', 'community', t('nav.chat')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
+      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community', 'community', t('nav.community')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
+  nav.innerHTML = items.map(([id, icon, label]) =>
+    `<button class="nav-item ${state.screen === id ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
   ).join('');
 }
 function navigate(screen, param = null) {
