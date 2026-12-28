@@ -43,6 +43,8 @@
           <input type="password" id="loginPassword" autocomplete="current-password" required minlength="6" placeholder="••••••••" />
         </label>
         <button type="submit" class="btn btn-primary btn-block" id="loginBtn" data-i18n="auth.login">Gelid</button>
+        <div class="auth-divider" style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted,#777);font-size:12px"><span style="height:1px;background:var(--border,#ddd);flex:1"></span><span>AMA</span><span style="height:1px;background:var(--border,#ddd);flex:1"></span></div>
+        <button type="button" class="btn btn-secondary btn-block" onclick="App.googleLogin()" style="display:flex;align-items:center;justify-content:center;gap:10px"><span aria-hidden="true" style="font-weight:800;font-size:17px">G</span> Continue with Google</button>
         <button type="button" class="link-btn" onclick="App.openForgot()" data-i18n="auth.forgot">Password ma illoowday?</button>
       </form>
 
