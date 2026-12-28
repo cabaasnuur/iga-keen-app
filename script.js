@@ -1328,19 +1328,29 @@ async function renderNotifications() {
       <button class="btn btn-sm btn-secondary" onclick="App.markAllRead()">${t('notif.markAll')}</button>
     </div>
     ${data?.length ? data.map(n => `
-      <div class="card" style="${n.read_at ? '' : 'border-color:var(--line-strong)'}">
-        <div style="display:flex;justify-content:space-between;gap:8px">
-          <p class="card-title" style="font-size:14px">${esc(n.title || 'Ogeysiis')}</p>
-          ${!n.read_at ? '<span class="badge-pill new">●</span>' : ''}
-        </div>
+      <button type="button" class="card notification-card" style="${n.read_at ? '' : 'border-color:var(--line-strong)'}" onclick="App.openNotification('${n.id}')">
+        <div class="notification-card-head"><p class="card-title" style="font-size:14px">${esc(n.title || 'Ogeysiis')}</p>${!n.read_at ? '<span class="badge-pill new">Cusub</span>' : ''}</div>
         <p class="card-sub">${esc(n.body || '')}</p>
+        ${n.image_url ? '<div class="notification-image-indicator">Sawir ayaa ku lifaaqan · Taabo si aad u aragto</div>' : ''}
         <p class="card-sub" style="font-size:11px;margin-top:8px">${fmtDate(n.created_at)}</p>
-      </div>`).join('') : emptyBox('🔔', t('common.empty'), 'Ma jiraan ogeysiisyo.')}
+      </button>`).join('') : emptyBox('🔔', t('common.empty'), 'Ma jiraan ogeysiisyo.')}
   `;
-  if (state.unread > 0) {
-    await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', state.user.id).is('read_at', null);
-    setBadge(0);
+}
+async function openNotification(id) {
+  if (!state.user?.id || !id) return;
+  const { data: n, error } = await db.from('notifications').select('*').eq('id', id).eq('user_id', state.user.id).single();
+  if (error) { toast(friendlyError(error), 'error'); return; }
+  if (!n.read_at) {
+    const { error: readError } = await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).eq('user_id', state.user.id);
+    if (!readError) { state.unread = Math.max(0, Number(state.unread || 0) - 1); setBadge(state.unread); }
   }
+  openModal(`
+    <div class="modal-head"><h3>${esc(n.title || 'Ogeysiis')}</h3><button class="modal-close" onclick="App.closeModal()">×</button></div>
+    ${n.image_url ? `<img class="notification-detail-image" src="${esc(n.image_url)}" alt="Sawirka ogeysiiska" />` : ''}
+    <p class="notification-detail-body">${esc(n.body || '')}</p>
+    <p class="card-sub notification-detail-date">${fmtDate(n.created_at)}</p>
+    <button class="btn btn-primary btn-block" onclick="App.closeModal()">Xir</button>
+  `, 'center');
 }
 async function markAllRead() {
   if (!state.user?.id) return;
@@ -1995,7 +2005,7 @@ async function renderAdminNotifications() {
       <button class="btn btn-primary btn-block" type="submit">${t('admin.publishNotice')}</button>
     </form>
     <div class="section-row"><h3>Published notices</h3></div>
-    ${(notices || []).length ? notices.map(n => `<div class="card admin-notice-card"><div><p class="card-title">${esc(n.title)}</p><p class="card-sub">${esc(n.body)}</p><p class="card-sub" style="font-size:11px">${fmtDate(n.created_at)} · ${esc(n.audience || 'all')}</p></div><button class="btn btn-sm btn-danger" onclick="App.adminDeleteNotice('${n.id}')">Tirtir ogeysiiska</button></div>`).join('') : emptyBox('📢', t('common.empty'), 'Ma jiraan notices.')}
+    ${(notices || []).length ? notices.map(n => `<div class="card admin-notice-card"><div><p class="card-title">${esc(n.title)}</p><p class="card-sub">${esc(n.body)}</p>${n.image_url ? `<img class="admin-notice-preview" src="${esc(n.image_url)}" alt="Sawirka ogeysiiska" />` : ''}<p class="card-sub" style="font-size:11px">${fmtDate(n.created_at)} · ${esc(n.audience || 'all')}</p></div><button class="btn btn-sm btn-danger" onclick="App.adminDeleteNotice('${n.id}')">Tirtir ogeysiiska</button></div>`).join('') : emptyBox('📢', t('common.empty'), 'Ma jiraan notices.')}
   `;
 }
 async function renderAdminNotes() {
@@ -2140,7 +2150,7 @@ window.App = {
   startOrder, submitOrder, useLocation, submitGlobalShopping,
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
-  renderNotifications, markAllRead,
+  renderNotifications, openNotification, markAllRead,
   renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
   renderAccount, openEditProfile, saveProfile, renderProfileView, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
