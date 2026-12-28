@@ -1496,15 +1496,15 @@ async function createPost(e) {
     showLoading(false); 
   }
 }
-async function toggleLike(postId, currentLikes) {
-  if (!postId) return;
-  try {
-    const { error } = await db.from('community_posts').update({ likes_count: currentLikes + 1 }).eq('id', postId);
-    if (error) throw error;
-    renderCommunity();
-  } catch (err) {
-    console.error('Like failed:', err);
-  }
+async function toggleLike(postId) {
+ if (!postId || !state.user?.id) return;
+ try {
+  const { data: existing, error: lookupError } = await db.from('community_likes').select('id').eq('post_id', postId).eq('user_id', state.user.id).maybeSingle();
+  if (lookupError) throw lookupError;
+  const result = existing ? await db.from('community_likes').delete().eq('id', existing.id) : await db.from('community_likes').insert({ post_id: postId, user_id: state.user.id });
+  if (result.error) throw result.error;
+  if (state.screen === 'community-hub') await renderCommunityHub(); else await renderCommunity();
+ } catch (err) { console.error('Like failed:', err); toast(friendlyError(err), 'error'); }
 }
 
 async function openComments(postId) {
