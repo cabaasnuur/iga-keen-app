@@ -1417,7 +1417,7 @@ async function toggleFollow(userId){
  if(state.screen==='community-hub')await renderCommunityHub();else await renderCommunity();
 }
 async function openUserProfile(userId){if(!userId)return;state.profileReturnScreen='account';closeModal();navigate('profile',userId);}
-function openFollowers(){
+async function openFollowers(){
  if(!state.user?.id)return;
  state.profileListMode='followers';
  try{
