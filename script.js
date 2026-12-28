@@ -782,7 +782,7 @@ async function renderDriverOrders() {
     return;
   }
   if (state.driver.approval_status !== 'approved') {
-    const msg = state.driver.approval_status === 'rejected' ? 'Codsiga shaqaalaha waa la diiday.' : 'Akoonka shaqaalaha wuxuu sugayaa ansixinta maamulka.';
+    const msg = state.driver.approval_status === 'suspended' ? 'Maamulka ayaa shaqadaada hakiyay. Ma qaadan kartid dalabyo cusub.' : state.driver.approval_status === 'rejected' ? 'Codsiga shaqaalaha waa la diiday.' : 'Akoonka shaqaalaha wuxuu sugayaa ansixinta maamulka.';
     $('screen').innerHTML = `<div class="page-head"><h2>Dalabyada Shaqada</h2></div><div class="card"><p class="card-title">Xaaladda Akoonka</p><p class="card-sub">⏳ ${esc(msg)}</p></div>`;
     return;
   }
@@ -933,7 +933,7 @@ async function renderDriverHome() {
     <div class="page-head"><h2>${t('driver.dashboard')}</h2><p>${esc(state.profile?.full_name || '')}</p></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div><p class="card-title">${t('driver.status')}</p><p class="card-sub">${approved ? (online ? '🟢 ' + t('common.online') : '⚫ ' + t('common.offline')) : (state.driver?.approval_status === 'rejected' ? '🔴 ' + t('driver.rejectedMsg') : '🟡 ' + t('driver.pendingMsg'))}</p></div>
+        <div><p class="card-title">${t('driver.status')}</p><p class="card-sub">${approved ? (online ? '🟢 ' + t('common.online') : '⚫ ' + t('common.offline')) : (state.driver?.approval_status === 'suspended' ? '⛔ Shaqada waa lagaa hakiyay.' : state.driver?.approval_status === 'rejected' ? '🔴 ' + t('driver.rejectedMsg') : '🟡 ' + t('driver.pendingMsg'))}</p></div>
         ${approved ? `<button class="btn btn-sm ${online ? 'btn-secondary' : 'btn-primary'}" onclick="App.toggleOnline()">${online ? t('driver.becomeOffline') : t('driver.becomeOnline')}</button>` : ''}
       </div>
     </div>
@@ -1624,20 +1624,30 @@ async function renderAdminDrivers() {
     const res = await db.from('drivers').select('*').order('created_at', { ascending: false });
     if (!res.error) data = res.data || [];
   } catch (err) {}
-  
+  const pending = data.filter(d => d.approval_status === 'pending').length;
+  const active = data.filter(d => d.approval_status === 'approved').length;
+  const suspended = data.filter(d => d.approval_status === 'suspended').length;
   $('screen').innerHTML = `
-    <div class="page-head"><h2>${t('admin.drivers')}</h2><p>${t('admin.pendingDrivers')}: ${data.filter(d => d.approval_status === 'pending').length}</p></div>
-    ${data.length ? data.map(d => `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
-          <div><p class="card-title">${esc(d.full_name || 'Driver')}</p><p class="card-sub">${esc(d.service_type)} · ${esc(d.phone || '—')}</p><p class="card-sub">${esc(d.vehicle_description || '')}</p></div>
-          <span class="badge-pill ${d.approval_status === 'approved' ? 'active' : d.approval_status === 'rejected' ? 'cancel' : 'warn'}">${esc(d.approval_status)}</span>
-        </div>
-        ${d.approval_status === 'pending' ? `<div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn btn-sm btn-success" onclick="App.adminDriverDecision('${d.id}','approved')">${t('admin.approve')}</button>
-          <button class="btn btn-sm btn-danger" onclick="App.adminDriverDecision('${d.id}','rejected')">${t('admin.reject')}</button>
-        </div>` : ''}
-      </div>`).join('') : emptyBox('🚕', t('common.empty'), 'Ma jiraan darawalo.')}
+    <div class="page-head"><h2>${t('admin.drivers')}</h2><p>Sugitaan: ${pending} · Shaqaynaya: ${active} · La hakiyay: ${suspended}</p></div>
+    ${data.length ? data.map(d => {
+      const statusText = d.approval_status === 'approved' ? 'Shaqaynaya' : d.approval_status === 'suspended' ? 'Shaqada laga joojiyay' : d.approval_status === 'rejected' ? 'La diiday' : 'Sugitaan';
+      const statusClass = d.approval_status === 'approved' ? 'active' : d.approval_status === 'suspended' || d.approval_status === 'rejected' ? 'cancel' : 'warn';
+      const action = d.approval_status === 'pending'
+        ? `<button class="btn btn-sm btn-success" onclick="App.adminDriverDecision('${d.id}','approved')">${t('admin.approve')}</button><button class="btn btn-sm btn-danger" onclick="App.adminDriverDecision('${d.id}','rejected')">${t('admin.reject')}</button>`
+        : d.approval_status === 'approved'
+          ? `<button class="btn btn-sm btn-danger" onclick="App.adminDriverDecision('${d.id}','suspended')">Shaqada ka jooji</button>`
+          : d.approval_status === 'suspended'
+            ? `<button class="btn btn-sm btn-success" onclick="App.adminDriverDecision('${d.id}','approved')">Dib u hawlgeli</button>`
+            : `<button class="btn btn-sm btn-secondary" onclick="App.adminDriverDecision('${d.id}','pending')">Dib u fur codsiga</button>`;
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+            <div><p class="card-title">${esc(d.full_name || 'Driver')}</p><p class="card-sub">${esc(d.service_type)} · ${esc(d.phone || '—')}</p><p class="card-sub">${esc(d.vehicle_description || '')}</p></div>
+            <span class="badge-pill ${statusClass}">${statusText}</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${action}</div>
+        </div>`;
+    }).join('') : emptyBox('🚕', t('common.empty'), 'Ma jiraan darawalo.')}
   `;
 }
 async function adminDriverDecision(driverId, status) {
