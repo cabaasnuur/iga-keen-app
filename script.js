@@ -320,12 +320,18 @@ function serviceInfo(s) {
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
   localStorage.setItem('igakeen_theme', state.theme);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', state.theme === 'dark' ? '#08080a' : '#ffffff');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', state.theme === 'dark' ? '#08080a' : '#ffffff');
 }
 function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   applyTheme();
-  if (state.user) db.from('profiles').update({ theme: state.theme }).eq('id', state.user.id).then(() => {});
+  // Refresh the account settings so the switch position and status label match the active theme.
+  if (state.user && state.screen === 'account') renderAccount();
+  if (state.user) {
+    db.from('profiles').update({ theme: state.theme }).eq('id', state.user.id)
+      .then(({ error }) => { if (error) console.warn('Theme preference was not saved to profile:', error.message); });
+  }
 }
 function applyLanguage() {
   document.documentElement.lang = state.lang;
