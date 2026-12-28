@@ -1432,7 +1432,7 @@ async function openFollowers(){
   if(pe)throw pe;if(me)throw me;
   const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
   const following=new Set((mine||[]).map(x=>x.following_id));
-  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong><span class="follower-open-hint">Profile ↗</span></button><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Following':'Follow back')+'</button><button type="button" class="btn btn-sm btn-secondary" aria-label="Message" title="Message" onclick="App.openDirectChat(\''+id+'\')">✉</button></div>';}).join('')+'</div>');
+  openModal('<div class="modal-head"><h3>Dadka ku follow gareeyey · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),isFollowing=following.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm '+(isFollowing?'btn-secondary':'btn-primary')+'" onclick="App.toggleFollow(\''+id+'\')">'+(isFollowing?'Waad is follow-gareysaan':'Follow back')+'</button></div>';}).join('')+'</div>');
  }catch(err){toast(friendlyError(err),'error');}
 }
 async function openFollowing(){
@@ -1443,10 +1443,14 @@ async function openFollowing(){
   if(error)throw error;
   const ids=[...new Set((rels||[]).map(x=>x.following_id).filter(id=>id&&id!==state.user.id))];
   if(!ids.length){openModal('<div class="modal-head"><h3>Dadka aad follow-gareysay</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="profile-muted" style="padding:24px;text-align:center">Weli qofna ma aadan follow-gareyn.</div>');return;}
-  const {data:profiles,error:pe}=await db.from('profile_public').select('user_id,display_name,avatar_url').in('user_id',ids);
-  if(pe)throw pe;
+  const [{data:profiles,error:pe},{data:theirs,error:te}]=await Promise.all([
+   db.from('profile_public').select('user_id,display_name,avatar_url').in('user_id',ids),
+   db.from('community_follows').select('follower_id').eq('following_id',state.user.id).in('follower_id',ids)
+  ]);
+  if(pe)throw pe;if(te)throw te;
   const map=new Map((profiles||[]).map(p=>[p.user_id,p]));
-  openModal('<div class="modal-head"><h3>Dadka aad follow-gareysay · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name));return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong><span class="follower-open-hint">Profile ↗</span></button><button class="btn btn-sm btn-secondary" onclick="App.toggleFollow(\''+id+'\')">Following · Ka noqo</button><button type="button" class="btn btn-sm btn-secondary" aria-label="Message" title="Message" onclick="App.openDirectChat(\''+id+'\')">✉</button></div>';}).join('')+'</div>');
+  const followers=new Set((theirs||[]).map(x=>x.follower_id));
+  openModal('<div class="modal-head"><h3>Dadka aad follow-gareysay · '+ids.length+'</h3><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="followers-list">'+ids.map(id=>{const p=map.get(id)||{},name=p.display_name||'IG User',avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(name)),mutual=followers.has(id);return '<div class="follower-row"><button type="button" class="follower-identity follower-profile-link" onclick="App.openUserProfile(\''+id+'\')" aria-label="Fur profile-ka '+esc(name)+'"><div class="follower-avatar">'+avatar+'</div><strong>'+esc(name)+'</strong></button><button class="btn btn-sm btn-secondary" onclick="App.toggleFollow(\''+id+'\')">'+(mutual?'Waad is follow-gareysaan':'Following · Ka noqo')+'</button></div>';}).join('')+'</div>');
  }catch(err){toast(friendlyError(err),'error');}
 }
 function openNewPost() {
