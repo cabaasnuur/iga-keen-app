@@ -37,6 +37,7 @@ const state = {
   adminSection: 'overview',
   adminData: {},
   chatOrder: null,
+  chatOtherName: '',
   chatMessages: [],
   authMode: 'login',
   recoveryMode: false,
@@ -545,6 +546,7 @@ function buildNav() {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
     orders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 2h2v15H4V6h2z"/><path d="M9 4V2h6v2M8 11h8M8 15h8"/></svg>',
     community: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 11a3 3 0 1 0 0-6M17 14h1a3 3 0 0 1 3 3v3"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>',
     notifications: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>',
     account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
     drivers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18l-2-7a2 2 0 0 0-2-1H7a2 2 0 0 0-2 1zM5 16v3h3v-3M16 16v3h3v-3M7 12h10"/></svg>',
@@ -555,7 +557,7 @@ function buildNav() {
     ? [['home', 'home', t('nav.dashboard')], ['admin-orders', 'orders', t('nav.orders')], ['admin-drivers', 'drivers', t('nav.drivers')], ['admin-fees', 'fees', t('nav.fees')], ['admin-settings', 'settings', t('nav.settings')]]
     : state.role === 'driver'
       ? [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['chat-list', 'community', t('nav.chat')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]]
-      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['community', 'community', t('nav.community')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
+      : [['home', 'home', t('nav.home')], ['orders', 'orders', t('nav.orders')], ['chat-list', 'chat', t('nav.chat')], ['notifications', 'notifications', t('nav.notifications')], ['account', 'account', t('nav.account')]];
   nav.innerHTML = items.map(([id, icon, label]) =>
     `<button class="nav-item ${state.screen === id ? 'active' : ''}" onclick="App.navigate('${id}')" aria-label="${esc(label)}"><span class="nav-ico">${icons[icon]}</span><span class="nav-label">${esc(label)}</span></button>`
   ).join('');
@@ -1127,6 +1129,13 @@ async function openChat(orderId) {
   if (!isCustomer && !isDriver) return toast(t('error.permission'), 'error');
   if (!o.driver_id) return toast(t('order.noDriver'), 'error');
   state.chatOrder = o;
+  state.chatOtherName = 'Darawalka';
+  if (isCustomer) {
+    const { data: driverInfo } = await db.from('drivers').select('full_name').eq('id', o.driver_id).maybeSingle();
+    state.chatOtherName = driverInfo?.full_name || 'Darawalka';
+  } else {
+    state.chatOtherName = o.customer_name || 'Macmiil';
+  }
   state.chatMessages = [];
   navigate('chat', orderId);
   await fetchChatMessages(orderId);
@@ -1147,7 +1156,7 @@ async function renderChat(orderId) {
   }
   const o = state.chatOrder || (await db.from('orders').select('*').eq('id', orderId).maybeSingle()).data;
   if (!o) throw new Error('Order missing');
-  const otherName = o.user_id === state.user.id ? 'Darawalka' : (o.customer_name || 'Macmiil');
+  const otherName = state.chatOtherName || (o.user_id === state.user.id ? 'Darawalka' : (o.customer_name || 'Macmiil'));
   $('screen').innerHTML = `
     <div class="chat-screen">
       <div class="chat-head">
@@ -1188,6 +1197,7 @@ function subscribeChat(orderId) {
 function leaveChat() {
   if (state.chatChannel) { db.removeChannel(state.chatChannel); state.chatChannel = null; }
   state.chatOrder = null;
+  state.chatOtherName = '';
   navigate('chat-list');
 }
 async function sendMessage(e, orderId) {
@@ -1197,7 +1207,12 @@ async function sendMessage(e, orderId) {
   const body = input.value.trim();
   if (!body) return;
   const o = state.chatOrder;
-  const recipient = o.user_id === state.user.id ? o.driver_id : o.user_id;
+  let recipient = o.user_id;
+  if (o.user_id === state.user.id) {
+    const { data: driverInfo, error: driverError } = await db.from('drivers').select('user_id').eq('id', o.driver_id).maybeSingle();
+    if (driverError || !driverInfo?.user_id) return toast(friendlyError(driverError || new Error('Darawalka lama helin.')), 'error');
+    recipient = driverInfo.user_id;
+  }
   input.value = '';
   const { error } = await db.from('order_messages').insert({ order_id: orderId, sender_id: state.user.id, recipient_id: recipient, body });
   if (error) toast(friendlyError(error), 'error');
