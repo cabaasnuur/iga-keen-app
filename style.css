@@ -749,3 +749,14 @@ img { max-width: 100%; display: block; }
 
 /* Followers list */
 .profile-stat-clickable{cursor:pointer;user-select:none;border-radius:9px;transition:background .15s ease}.profile-stat-clickable:active{background:var(--line)}.followers-list{display:grid;gap:0;max-height:62vh;overflow:auto}.follower-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.follower-identity{display:flex;align-items:center;gap:10px;min-width:0}.follower-identity strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.follower-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--surface-2);font-size:12px;font-weight:850}.follower-avatar img{width:100%;height:100%;object-fit:cover}
+
+
+/* Community post action buttons */
+.post-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;margin-top:10px;border-top:1px solid var(--line)}
+.post-actions .post-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:8px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer;transition:transform .14s ease,background .14s ease,border-color .14s ease,color .14s ease}
+.post-actions .post-action:active{transform:scale(.96)}
+.post-actions .post-action:first-child{color:var(--text-2)}
+.post-actions .post-action.liked{color:#e04468;border-color:rgba(224,68,104,.32);background:rgba(224,68,104,.09)}
+.post-actions .post-action:nth-child(2){color:var(--text);background:var(--bg)}
+.post-actions .post-action:nth-child(2):active{border-color:var(--text-2)}
+@media(max-width:380px){.post-actions{gap:6px}.post-actions .post-action{padding:7px 9px;font-size:11px}}
