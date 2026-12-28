@@ -895,94 +895,85 @@ function stopOrderMap() {
 function startOrderMap(order, isDriver) {
   stopOrderMap();
   if (!order?.driver_id || !['confirmed','in_progress'].includes(order.status)) return;
-  const host = $('orderLiveMap'), note = $('orderMapNote');
-  if (!host || !window.L) { if (note) note.textContent = 'Khariidadda lama soo dejin. Hubi internetka.'; return; }
-  const start = order.pickup_latitude != null && order.pickup_longitude != null
-    ? [order.pickup_latitude, order.pickup_longitude] : [6.0,47.0];
-  const map = L.map(host,{zoomControl:true}).setView(start,14);
-  state.orderMap = map;
+  const host=$('orderLiveMap'),note=$('orderMapNote');
+  if(!host||!window.L){if(note)note.textContent='Khariidadda lama soo dejin. Hubi internetka.';return;}
+  const hasPickup=Number.isFinite(Number(order.pickup_latitude))&&Number.isFinite(Number(order.pickup_longitude));
+  const hasDestination=Number.isFinite(Number(order.destination_latitude))&&Number.isFinite(Number(order.destination_longitude));
+  const pickup=hasPickup?[Number(order.pickup_latitude),Number(order.pickup_longitude)]:null;
+  const destination=hasDestination?[Number(order.destination_latitude),Number(order.destination_longitude)]:null;
+  const fallback=pickup||destination||[6.0,47.0];
+  const map=L.map(host,{zoomControl:false,scrollWheelZoom:false}).setView(fallback,14);
+  state.orderMap=map;
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:19, attribution:'&copy; OpenStreetMap'
+    maxZoom:19,attribution:'&copy; OpenStreetMap contributors'
   }).addTo(map);
-  if(order.pickup_latitude!=null&&order.pickup_longitude!=null)
-    L.marker([order.pickup_latitude,order.pickup_longitude]).addTo(map).bindPopup('Goobta qaadista');
-  if(order.destination_latitude!=null&&order.destination_longitude!=null)
-    L.marker([order.destination_latitude,order.destination_longitude]).addTo(map).bindPopup('Goobta la aadayo');
-
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  const pin=(symbol,kind)=>L.divIcon({className:'iga-map-pin-wrap',html:'<div class="iga-map-pin '+kind+'"><span>'+symbol+'</span></div>',iconSize:[38,46],iconAnchor:[19,42],popupAnchor:[0,-38]});
+  const bounds=[];
+  if(pickup){L.marker(pickup,{icon:pin('A','pickup')}).addTo(map).bindPopup('<b>Goobta qaadista</b>');bounds.push(pickup);}
+  if(destination){L.marker(destination,{icon:pin('B','destination')}).addTo(map).bindPopup('<b>Meesha loo socdo</b>');bounds.push(destination);}
+  const routeLayer=L.layerGroup().addTo(map);
+  if(pickup&&destination){
+    const drawFallback=()=>{if(state.orderMap===map)L.polyline([pickup,destination],{color:'#777780',weight:5,opacity:.78,dashArray:'9 9',lineCap:'round'}).addTo(routeLayer);};
+    drawFallback();
+    fetch('https://router.project-osrm.org/route/v1/driving/'+pickup[1]+','+pickup[0]+';'+destination[1]+','+destination[0]+'?overview=full&geometries=geojson')
+      .then(r=>{if(!r.ok)throw new Error('Route unavailable');return r.json();})
+      .then(data=>{
+        if(state.orderMap!==map||!data.routes?.[0]?.geometry?.coordinates?.length)return;
+        routeLayer.clearLayers();
+        const coords=data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);
+        L.polyline(coords,{color:'#fff',weight:10,opacity:.92,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
+        L.polyline(coords,{color:'#25252c',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
+        map.fitBounds(L.latLngBounds(coords),{padding:[34,34],maxZoom:16});
+        if(note)note.textContent='Waddada safarka ayaa khariidadda lagu muujiyay.';
+      }).catch(()=>{if(note)note.textContent='Waddada saxda ah lama soo dejin; goobaha A iyo B waa muuqdaan.';});
+  }else if(bounds.length)map.fitBounds(L.latLngBounds(bounds),{padding:[35,35],maxZoom:15});
   const setLivePoint=(kind,lat,lng,accuracy)=>{
-    if(state.orderMap!==map)return;
-    const point=[lat,lng];
-    const key=kind==='driver'?'driverMarker':'customerMarker';
-    const label=kind==='driver'?'Goobta shaqaalaha/darawalka':'Goobta macmiilka';
-    if(!state[key]){
-      state[key]=L.marker(point).addTo(map).bindPopup(label);
-      map.setView(point,15);
-    } else state[key].setLatLng(point);
-    if(note) note.textContent=label+' waa la cusboonaysiiyay'+
-      (accuracy?' · saxnaan qiyaastii '+Math.round(accuracy)+'m':'');
+    if(state.orderMap!==map||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return;
+    const point=[Number(lat),Number(lng)],key=kind==='driver'?'driverMarker':'customerMarker';
+    const label=kind==='driver'?'Darawalka':'Macmiilka';
+    if(!state[key])state[key]=L.marker(point,{icon:pin(kind==='driver'?'D':'M',kind)}).addTo(map).bindPopup('<b>'+label+'</b>');
+    else state[key].setLatLng(point);
+    if(!bounds.length)map.setView(point,15);
+    if(note)note.textContent=label+' · goobta hadda waa la cusboonaysiiyay'+(accuracy?' · ±'+Math.round(accuracy)+'m':'');
   };
-
   const loadDriverLocation=async()=>{
-    const {data,error}=await db.from('driver_locations')
-      .select('latitude,longitude,accuracy_m,updated_at')
-      .eq('driver_id',order.driver_id).maybeSingle();
-    if(error){if(note)note.textContent='Goobta shaqaalaha lama heli karo hadda.';return;}
+    const {data,error}=await db.from('driver_locations').select('latitude,longitude,accuracy_m,updated_at').eq('driver_id',order.driver_id).maybeSingle();
+    if(error){if(note)note.textContent='Goobta darawalka hadda lama heli karo.';return;}
     if(data)setLivePoint('driver',data.latitude,data.longitude,data.accuracy_m);
-    else if(note)note.textContent='Shaqaaluhu weli ma wadaagin goobtiisa.';
+    else if(note)note.textContent='Darawalku weli ma wadaagin goobtiisa.';
   };
   const loadCustomerLocation=async()=>{
     const {data,error}=await db.rpc('igakeen_get_customer_location',{p_order_id:order.id});
-    if(error){console.warn('Customer location read failed:',error.message);if(note)note.textContent='Goobta macmiilka lama helin: '+error.message;return;}
+    if(error){console.warn('Customer location read failed:',error.message);if(note)note.textContent='Goobta macmiilka lama heli karo.';return;}
     const point=Array.isArray(data)?data[0]:data;
     if(point)setLivePoint('customer',point.latitude,point.longitude,point.accuracy_m);
-    else if(note)note.textContent='Macmiilku weli ma wadaagin goobtiisa. Ha oggolaado GPS-ka.';
+    else if(note)note.textContent='Macmiilku weli ma wadaagin goobtiisa.';
   };
-
   if(isDriver){
     loadCustomerLocation();
     if(!navigator.geolocation){if(note)note.textContent='Telefoonkaagu ma taageerayo GPS.';return;}
-    if(note)note.textContent='GPS-kaaga iyo goobta macmiilka waa la wadaagayaa inta boggan furan yahay.';
+    if(note)note.textContent='GPS-ka darawalka iyo goobta macmiilka ayaa la sugayaa.';
     state.locationWatchId=navigator.geolocation.watchPosition(async pos=>{
       setLivePoint('driver',pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
-      const now=Date.now();
-      if(now-state.locationPublishAt<8000)return;
-      state.locationPublishAt=now;
-      const {error}=await db.rpc('igakeen_update_driver_location',{
-        p_latitude:pos.coords.latitude,
-        p_longitude:pos.coords.longitude,
-        p_accuracy_m:pos.coords.accuracy||null
-      });
+      const now=Date.now();if(now-state.locationPublishAt<8000)return;state.locationPublishAt=now;
+      const {error}=await db.rpc('igakeen_update_driver_location',{p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy||null});
       if(error)console.warn('Driver location update failed:',error.message);
-    },err=>{
-      if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si macmiilku kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';
-    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
-    state.locationChannel=db.channel('order-locations-'+order.id)
-      .on('postgres_changes',{event:'*',schema:'public',table:'customer_locations',filter:'order_id=eq.'+order.id},loadCustomerLocation)
-      .subscribe();
-  } else {
+    },err=>{if(note)note.textContent=err.code===1?'Oggolow GPS-ka si macmiilku kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    state.locationChannel=db.channel('order-locations-'+order.id).on('postgres_changes',{event:'*',schema:'public',table:'customer_locations',filter:'order_id=eq.'+order.id},loadCustomerLocation).subscribe();
+  }else{
     loadDriverLocation();
     if(!navigator.geolocation){if(note)note.textContent='Telefoonkaagu ma taageerayo GPS.';return;}
-    if(note)note.textContent='Oggolow GPS-ka si shaqaaluhu kuu arko meesha aad joogto.';
+    if(note)note.textContent='Oggolow GPS-ka si darawalku kuu arko.';
     state.locationWatchId=navigator.geolocation.watchPosition(async pos=>{
       setLivePoint('customer',pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
-      const now=Date.now();
-      if(now-state.locationPublishAt<8000)return;
-      state.locationPublishAt=now;
-      const {error}=await db.rpc('igakeen_update_customer_location',{
-        p_order_id:order.id,
-        p_latitude:pos.coords.latitude,
-        p_longitude:pos.coords.longitude,
-        p_accuracy_m:pos.coords.accuracy||null
-      });
-      if(error){console.warn('Customer location update failed:',error.message);if(note)note.textContent='GPS-ka macmiilka lama dirin: '+error.message;}
-    },err=>{
-      if(note)note.textContent=err.code===1?'Fadlan oggolow GPS/location si shaqaaluhu kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';
-    },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
-    state.locationChannel=db.channel('order-driver-location-'+order.id)
-      .on('postgres_changes',{event:'*',schema:'public',table:'driver_locations',filter:'driver_id=eq.'+order.driver_id},loadDriverLocation)
-      .subscribe();
+      const now=Date.now();if(now-state.locationPublishAt<8000)return;state.locationPublishAt=now;
+      const {error}=await db.rpc('igakeen_update_customer_location',{p_order_id:order.id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy||null});
+      if(error){console.warn('Customer location update failed:',error.message);if(note)note.textContent='GPS-ka lama dirin. Hubi internetka iyo oggolaanshaha.';}
+    },err=>{if(note)note.textContent=err.code===1?'Oggolow GPS-ka si darawalku kuu arko.':'GPS lama helin. Hubi Location-ka telefoonka.';},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    state.locationChannel=db.channel('order-driver-location-'+order.id).on('postgres_changes',{event:'*',schema:'public',table:'driver_locations',filter:'driver_id=eq.'+order.driver_id},loadDriverLocation).subscribe();
   }
-  setTimeout(()=>{if(state.orderMap===map)map.invalidateSize();},180);
+  setTimeout(()=>{if(state.orderMap===map)map.invalidateSize();},220);
 }
 function watchCustomerOrderAssignment(order) {
   if (!order || order.user_id !== state.user?.id || order.driver_id || !['new','contacted'].includes(order.status)) return;
@@ -1183,28 +1174,67 @@ async function renderChatList() {
   `;
 }
 async function openDirectChat(otherUserId){
-  if(!otherUserId||otherUserId===state.user.id)return;
+  if(!otherUserId||otherUserId===state.user?.id)return;
+  state.directChatReturn={screen:state.screen,param:state.screenParam,tab:state.communityTab};
   const {data,error}=await db.rpc('igakeen_get_public_profiles',{p_user_ids:[otherUserId]});
-  if(error)return toast(friendlyError(error),'error');
-  state.directChatUser=data?.[0]; if(!state.directChatUser)return toast('Akoonka qofka lama helin.','error');
+  if(error){console.error('Profile lookup for direct chat failed:',error);return toast(friendlyError(error),'error');}
+  const person=data?.find(p=>p.id===otherUserId);
+  if(!person)return toast('Akoonka qofka lama helin.','error');
+  state.directChatUser=person;
   navigate('direct-chat',otherUserId);
 }
-async function renderDirectChat(otherUserId){
-  const other=state.directChatUser;if(!other||other.id!==otherUserId)return navigate('community-hub');
-  const {data,error}=await db.from('direct_messages').select('*').or(`and(sender_id.eq.${state.user.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${state.user.id})`).order('created_at',{ascending:true}).limit(300);
-  if(error)throw error;state.directMessages=data||[];
-  await db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('sender_id',otherUserId).eq('recipient_id',state.user.id).is('read_at',null);
-  $('screen').innerHTML=`<div class="chat-screen"><div class="chat-head"><button class="icon-btn" onclick="App.setCommunityTab('chat')">←</button><div class="post-avatar">${other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.full_name))}</div><div><p class="card-title">${esc(other.full_name||'IGAKEEN User')}</p><p class="card-sub">Chat gaar ah</p></div></div><div class="chat-body" id="directChatBody"></div><form class="chat-input-row" onsubmit="App.sendDirectMessage(event,'${otherUserId}')"><textarea id="directChatInput" rows="1" placeholder="Qor fariin..." required maxlength="2000"></textarea><button class="send-btn" type="submit">➤</button></form></div>`;
-  renderDirectChatMessages();
-  if(state.directChatChannel)db.removeChannel(state.directChatChannel);
-  state.directChatChannel=db.channel('direct-chat-'+[state.user.id,otherUserId].sort().join('-')).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages'},payload=>{
-    const m=payload.new;if(!((m.sender_id===state.user.id&&m.recipient_id===otherUserId)||(m.sender_id===otherUserId&&m.recipient_id===state.user.id))||state.screen!=='direct-chat')return;
-    if(!state.directMessages.some(x=>x.id===m.id))state.directMessages.push(m);renderDirectChatMessages();
-    if(m.recipient_id===state.user.id)db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('id',m.id);
-  }).subscribe();
+function closeDirectChat(){
+  if(state.directChatChannel){db.removeChannel(state.directChatChannel);state.directChatChannel=null;}
+  const back=state.directChatReturn||{screen:'community-hub',tab:'chat'};
+  state.directChatUser=null;
+  if(back.screen==='profile'&&back.param){navigate('profile',back.param);return;}
+  state.communityTab='chat';
+  navigate('community-hub');
 }
-function renderDirectChatMessages(){const body=$('directChatBody');if(!body)return;body.innerHTML=state.directMessages.length?state.directMessages.map(m=>`<div class="msg ${m.sender_id===state.user.id?'me':'them'}">${esc(m.body)}<span class="msg-time">${fmtDate(m.created_at)}${m.sender_id===state.user.id?(m.read_at?' · ✓✓':' · ✓'):''}</span></div>`).join(''):'<div class="empty" style="border:0"><div class="empty-ico">💬</div><h4>Wada sheekaysi cusub</h4><p>U dir fariintaada koowaad.</p></div>';body.scrollTop=body.scrollHeight;}
-async function sendDirectMessage(e,otherUserId){e.preventDefault();const input=$('directChatInput'),body=input?.value.trim();if(!body||!otherUserId)return;const {data,error}=await db.from('direct_messages').insert({sender_id:state.user.id,recipient_id:otherUserId,body}).select().single();if(error)return toast(friendlyError(error),'error');if(!state.directMessages.some(m=>m.id===data.id))state.directMessages.push(data);input.value='';renderDirectChatMessages();}
+async function renderDirectChat(otherUserId){
+  const other=state.directChatUser;
+  if(!other||other.id!==otherUserId)return navigate('community-hub');
+  $('screen').innerHTML='<div class="chat-screen direct-chat-screen"><div class="chat-head"><button class="icon-btn" type="button" onclick="App.closeDirectChat()" aria-label="Dib u noqo">←</button><div class="post-avatar">'+(other.avatar_url?'<img src="'+esc(other.avatar_url)+'" alt="">':esc(initials(other.full_name)))+'</div><div class="direct-chat-person"><p class="card-title">'+esc(other.full_name||'IGAKEEN User')+'</p><p class="card-sub">Chat gaar ah</p></div><span class="direct-chat-status">●</span></div><div class="chat-body" id="directChatBody"><div class="empty">Fariimaha waa la soo dejinayaa...</div></div><form class="chat-input-row" id="directChatForm" onsubmit="App.sendDirectMessage(event,\''+otherUserId+'\')"><textarea id="directChatInput" rows="1" placeholder="Qor fariin..." required maxlength="2000"></textarea><button class="send-btn" type="submit" aria-label="Dir fariinta">➤</button></form></div>';
+  state.directMessages=[];
+  if(state.directChatChannel)db.removeChannel(state.directChatChannel);
+  state.directChatChannel=db.channel('direct-chat-'+[state.user.id,otherUserId].sort().join('-'))
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages'},payload=>{
+      const m=payload.new;
+      if(!((m.sender_id===state.user.id&&m.recipient_id===otherUserId)||(m.sender_id===otherUserId&&m.recipient_id===state.user.id))||state.screen!=='direct-chat')return;
+      if(!state.directMessages.some(x=>x.id===m.id))state.directMessages.push(m);
+      renderDirectChatMessages();
+      if(m.recipient_id===state.user.id)db.from('direct_messages').update({read_at:new Date().toISOString()}).eq('id',m.id);
+    })
+    .subscribe((status,err)=>{
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.error('Direct chat realtime connection failed:',err);
+    });
+  const {data,error}=await db.from('direct_messages').select('*')
+    .or('and(sender_id.eq.'+state.user.id+',recipient_id.eq.'+otherUserId+'),and(sender_id.eq.'+otherUserId+',recipient_id.eq.'+state.user.id+')')
+    .order('created_at',{ascending:true}).limit(300);
+  if(error){console.error('Direct message load failed:',error);toast(friendlyError(error),'error');}
+  else state.directMessages=data||[];
+  if(state.screen!=='direct-chat')return;
+  renderDirectChatMessages();
+  const {error:readError}=await db.from('direct_messages').update({read_at:new Date().toISOString()})
+    .eq('sender_id',otherUserId).eq('recipient_id',state.user.id).is('read_at',null);
+  if(readError)console.warn('Direct chat read receipt failed:',readError.message);
+}
+function renderDirectChatMessages(){
+  const body=$('directChatBody');if(!body)return;
+  body.innerHTML=state.directMessages?.length?state.directMessages.map(m=>'<div class="msg '+(m.sender_id===state.user.id?'me':'them')+'">'+esc(m.body)+'<span class="msg-time">'+fmtDate(m.created_at)+(m.sender_id===state.user.id?(m.read_at?' · ✓✓':' · ✓'):'')+'</span></div>').join(''):'<div class="empty" style="border:0"><div class="empty-ico">💬</div><h4>Wada sheekaysi cusub</h4><p>U dir fariintaada koowaad.</p></div>';
+  body.scrollTop=body.scrollHeight;
+}
+async function sendDirectMessage(e,otherUserId){
+  e.preventDefault();
+  const input=$('directChatInput'),body=input?.value.trim();
+  if(!body||!otherUserId||!state.user?.id)return;
+  const button=$('directChatForm')?.querySelector('button[type="submit"]');
+  if(button)button.disabled=true;
+  const {data,error}=await db.from('direct_messages').insert({sender_id:state.user.id,recipient_id:otherUserId,body}).select().single();
+  if(error){toast(friendlyError(error),'error');if(button)button.disabled=false;return;}
+  if(!state.directMessages.some(m=>m.id===data.id))state.directMessages.push(data);
+  input.value='';renderDirectChatMessages();if(button)button.disabled=false;input.focus();
+}
 async function openChat(orderId) {
   if (!orderId) return toast('Sheekadan lama helin.', 'error');
   const { data: o, error } = await db.from('orders').select('*').eq('id', orderId).maybeSingle();
@@ -2205,7 +2235,7 @@ window.App = {
   openOrder, filterCustomerOrders, openChat, leaveChat, sendMessage,
   toggleOnline, acceptOrder, updateDriverOrderStatus, openFeeModal, submitFee,
   renderNotifications, openNotification, markAllRead,
-  renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
+  renderCommunity, renderCommunityHub, setCommunityTab, openDirectChat, closeDirectChat, sendDirectMessage, toggleFollow, openNewPost, createPost, toggleLike, openComments, createComment,
   renderAccount, openEditProfile, saveProfile, renderProfileView, openFollowers, openFollowing, openUserProfile, openStaffApplication, submitStaffApplication, refreshStaffStatus,
   renderAdminDashboard, renderAdminOrders, renderAdminDrivers, adminDriverDecision,
   renderAdminCommunity, adminDeletePost, adminDeleteComment, renderAdminUsers, adminToggleAccountBlock,
