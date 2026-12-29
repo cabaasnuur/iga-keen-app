@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame()) {
                     String description = error.getDescription() == null ? "Unknown error" : error.getDescription().toString();
                     String safe = description.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-                    String html = "<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font-family:Arial;padding:28px;color:#171717'><h2>IGA KEEN lama soo dejin</h2><p>Hubi internet-ka, kadib isku day mar kale.</p><p style='color:#777;font-size:13px'>Faahfaahin: " + safe + "</p><button onclick='location.href="" + APP_URL + ""' style='padding:13px 20px;border:0;border-radius:10px;background:#171717;color:white;font-size:16px'>Mar kale isku day</button></body></html>";
+                    String html = "<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font-family:Arial;padding:28px;color:#171717'><h2>IGA KEEN lama soo dejin</h2><p>Hubi internet-ka, kadib isku day mar kale.</p><p style='color:#777;font-size:13px'>Faahfaahin: " + safe + "</p><button onclick='location.reload()' style='padding:13px 20px;border:0;border-radius:10px;background:#171717;color:white;font-size:16px'>Mar kale isku day</button></body></html>";
                     view.loadDataWithBaseURL(APP_URL, html, "text/html", "UTF-8", null);
                 }
             }
