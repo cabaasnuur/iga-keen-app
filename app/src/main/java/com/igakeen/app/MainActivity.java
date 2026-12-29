@@ -10,7 +10,9 @@ import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.graphics.Color;
@@ -31,14 +33,21 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.BLACK);
 
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.WHITE);
         setContentView(webView);
 
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setDatabaseEnabled(true);
-        webView.getSettings().setGeolocationEnabled(true);
-        webView.getSettings().setAllowFileAccess(false);
-        webView.getSettings().setSupportZoom(false);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setGeolocationEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setSupportZoom(false);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
@@ -47,14 +56,28 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if (host != null && (host.equals("cabaasnuur.github.io") || host.endsWith(".supabase.co")
-                        || host.equals("accounts.google.com") || host.endsWith("google.com"))) {
+                if (host != null && (host.equals("cabaasnuur.github.io")
+                        || host.endsWith(".supabase.co")
+                        || host.equals("accounts.google.com")
+                        || host.equals("google.com")
+                        || host.endsWith(".google.com"))) {
                     return false;
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (Exception ignored) { }
                 return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request.isForMainFrame()) {
+                    String description = error.getDescription() == null ? "Unknown error" : error.getDescription().toString();
+                    String safe = description.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+                    String html = "<html><meta name='viewport' content='width=device-width, initial-scale=1'><body style='font-family:Arial;padding:28px;color:#171717'><h2>IGA KEEN lama soo dejin</h2><p>Hubi internet-ka, kadib isku day mar kale.</p><p style='color:#777;font-size:13px'>Faahfaahin: " + safe + "</p><button onclick='location.href="" + APP_URL + ""' style='padding:13px 20px;border:0;border-radius:10px;background:#171717;color:white;font-size:16px'>Mar kale isku day</button></body></html>";
+                    view.loadDataWithBaseURL(APP_URL, html, "text/html", "UTF-8", null);
+                }
             }
         });
 
